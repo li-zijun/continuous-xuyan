@@ -1,0 +1,28 @@
+# Local runtime data & private conversations (NEVER commit!)
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Virtual environments & dependencies
+.venv/
+.winvenv/
+bin/
+web/node_modules/
+
+# Build & release binaries
+dist-release/
+*.dmg
+*.app/
+*.command
+
+# Local caches & OS artifacts
+__pycache__/
+*.py[cod]
+.DS_Store
+*.log
+.ruff_cache/
+.pytest_cache/
+
+# Private machine reports
+docs/ENV_REPORT.md

@@ -1,0 +1,420 @@
+/* Shared by chat, research and workflow steps. Keep tools and actions in view. */
+.dialog .skillLibrary {
+  height: min(690px, calc(88dvh - 64px));
+  min-height: 360px;
+  font-size: 13px;
+  --sk-dim: color-mix(in srgb, var(--muted) 64%, var(--ink));
+}
+.dialog .skillLibrary .skillSearch {
+  padding: 14px 20px;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.skillLibrary .skillSearch input {
+  font-size: 13px;
+  padding: 9px 11px 9px 36px;
+  border-radius: 10px;
+}
+.skillLibrary .skillSearch input:focus {
+  outline: 0;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 9%, transparent);
+  background: var(--panel);
+}
+.skillLibrary .skillSearch .light {
+  padding: 8px 13px;
+  border-radius: 9px;
+}
+.skillWorkspace {
+  display: grid;
+  grid-template-columns: 186px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.skillWorkspace .skillNav {
+  display: flex;
+  flex-direction: column;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+  padding: 12px 10px;
+  gap: 2px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.skillNav > button {
+  flex-shrink: 0;
+  justify-content: flex-start;
+  color: var(--sub);
+  padding: 7px 10px;
+  gap: 9px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.skillNav > button > svg {
+  width: 15px;
+  height: 15px;
+}
+.skillNav > button small {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--sk-dim);
+}
+.skillNav > button[aria-pressed="true"],
+.skillNav > button[aria-pressed="true"]:hover {
+  color: var(--accent);
+  background: var(--tint);
+  font-weight: 580;
+}
+.skillNav > button[aria-pressed="true"] small {
+  color: inherit;
+}
+.skillNavTitle {
+  margin: 10px 8px 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--sk-dim);
+  font-size: 11px;
+}
+.skillBrowse {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+.skillTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 6px 20px;
+  color: var(--sk-dim);
+  font-size: 12px;
+}
+.skillSource {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.skillSource > svg {
+  width: 13px;
+  height: 13px;
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+}
+.dialog .skillSource select {
+  border: 0;
+  appearance: none;
+  background: none;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 25px 5px 8px;
+  margin: 0;
+  cursor: pointer;
+  width: auto;
+  min-height: 0;
+  line-height: 1.5;
+}
+.skillSource select:hover {
+  background: var(--soft);
+}
+.skillTools .skillHelp {
+  color: var(--accent);
+  font-size: 12px;
+  gap: 5px;
+  padding: 4px 7px;
+}
+.skillHelp svg {
+  width: 14px;
+  height: 14px;
+}
+.skillExplanation,
+.skillAlert {
+  margin: 0 14px 6px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--sub);
+  background: var(--soft);
+  overflow: auto;
+  flex-shrink: 0;
+  max-height: 40%;
+}
+.skillExplanation p {
+  margin: 3px 0 0;
+}
+.skillExplanation p:last-child {
+  color: var(--sk-dim);
+}
+.skillExplanation .icon {
+  float: right;
+  margin: -6px -6px 0 4px;
+}
+.skillAlert {
+  background: var(--sand);
+  color: var(--warn);
+}
+.skillLibrary .skillResults {
+  padding: 0 10px 8px;
+  min-height: 0;
+}
+.skillLibrary .skillResults .empty {
+  min-height: 125px;
+  padding: 10px;
+}
+.skillLibrary .skillRow {
+  border: 0;
+  border-radius: 9px;
+  min-height: 67px;
+  margin-bottom: 2px;
+  padding: 0 7px 0 11px;
+  gap: 1px;
+  position: relative;
+}
+.skillLibrary .skillRow:not(.picked):hover {
+  background: var(--soft);
+}
+.skillLibrary .skillRow.picked {
+  background: color-mix(in srgb, var(--tint) 68%, transparent);
+}
+.skillLibrary .skillRow .skillPick {
+  padding: 10px 12px 10px 0;
+  align-self: stretch;
+}
+.skillLibrary .skillPick .tick {
+  width: 17px;
+  height: 17px;
+  border-color: color-mix(in srgb, var(--line) 55%, var(--muted));
+}
+.skillLibrary .picked .tick {
+  border-color: transparent;
+}
+.skillLibrary .skillName {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  min-width: 0;
+}
+.skillName b {
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.skillName > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  color: var(--sk-dim);
+  font-weight: 400;
+}
+.skillLibrary .skillPick small {
+  margin-top: 3px;
+  color: var(--sub);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.skillOrigin {
+  font-size: 11px;
+  color: var(--sk-dim);
+  white-space: nowrap;
+  margin-right: 7px;
+}
+.skillLibrary .skillRow .icon {
+  color: var(--sk-dim);
+  width: 29px;
+  height: 30px;
+}
+.skillLibrary .skillRow .icon svg {
+  width: 15px;
+  height: 15px;
+}
+.skillLibrary .skillRow .icon:hover {
+  color: var(--accent);
+  background: var(--panel);
+}
+.skillLibrary .skillBottom {
+  padding: 10px 20px 15px;
+}
+.skillSelection {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  min-width: 0;
+  color: var(--sk-dim);
+  white-space: nowrap;
+}
+.skillLibrary .skillSelection .chosen {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 1px 0;
+}
+.skillLibrary .chosen button {
+  max-width: none;
+  font-weight: 500;
+  min-height: 26px;
+}
+.skillLibrary .skillSelection .link {
+  font-size: 12px;
+  padding: 3px 0;
+}
+.skillLibrary .skillSelection .link:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+.skillLibrary .skillBottom .actions {
+  margin-top: 10px;
+  gap: 9px;
+}
+.skillLibrary .actions small,
+.skillForm .actions small {
+  max-width: 390px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--sub);
+}
+.skillLibrary .actions button {
+  padding: 7px 13px;
+  border-radius: 9px;
+}
+.skillLibrary .actions button svg {
+  fill: none;
+  stroke-width: 2;
+}
+.skillForm.skillDetail,
+.skillForm.skillCreate {
+  padding: 15px 21px 19px;
+}
+.skillForm .link {
+  padding: 4px 0;
+}
+.skillHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 12px;
+}
+.skillHeading h3 {
+  font-size: 18px;
+  margin: 0;
+  min-width: 0;
+}
+.skillHeading small {
+  white-space: nowrap;
+}
+.skillDetail > p {
+  font-size: 14px;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+.skillDetail details {
+  margin: 10px 0 16px;
+  color: var(--sub);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.skillDetail summary {
+  cursor: pointer;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.skillDetail h4 {
+  font-size: 13px;
+}
+.skillDetail pre {
+  max-height: 40vh;
+  margin-top: 6px;
+  overscroll-behavior: contain;
+}
+.skillCreate label small {
+  font-weight: 400;
+  margin-left: 4px;
+}
+.dialog .skillCreate textarea {
+  min-height: clamp(105px, 21vh, 190px);
+  font-size: 14px;
+  line-height: 1.65;
+}
+@media (max-height: 755px) {
+  .dialog .skillLibrary .skillSearch {
+    padding: 10px 18px;
+  }
+  .skillWorkspace .skillNav {
+    padding: 8px;
+    gap: 1px;
+  }
+  .skillNav > button {
+    padding: 5px 10px;
+  }
+  .skillNavTitle {
+    margin: 4px 8px 2px;
+    padding-top: 7px;
+  }
+  .skillLibrary .skillRow {
+    min-height: 61px;
+  }
+  .skillLibrary .skillRow .skillPick {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+  .skillLibrary .skillBottom {
+    padding: 7px 18px 10px;
+  }
+  .skillLibrary .skillBottom .actions {
+    margin-top: 6px;
+  }
+  .skillTools {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .skillDetail pre {
+    max-height: 31vh;
+  }
+  .skillForm.skillCreate {
+    padding-top: 10px;
+    padding-bottom: 14px;
+  }
+  .skillCreate label {
+    margin-bottom: 7px;
+  }
+  .skillCreate input {
+    margin: 4px 0;
+    padding: 7px 10px;
+  }
+}
+@media (max-height: 660px) {
+  .skillNav > button {
+    padding: 3px 9px;
+    font-size: 12.5px;
+  }
+  .skillNavTitle {
+    padding: 4px 0 0;
+    margin-top: 3px;
+  }
+}
+@media (max-width: 950px) {
+  .skillWorkspace {
+    grid-template-columns: 147px minmax(0, 1fr);
+  }
+  .skillNav > button {
+    padding-left: 5px;
+    padding-right: 5px;
+    gap: 5px;
+  }
+  .skillLibrary .actions button {
+    padding: 6px 8px;
+  }
+  .skillOrigin {
+    display: none;
+  }
+}

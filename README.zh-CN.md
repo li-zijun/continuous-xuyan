@@ -1,0 +1,100 @@
+<div align="center">
+
+<img src="docs/assets/logo.png" alt="Continuous 研序" width="84" />
+
+# Continuous · 研序
+
+### 「研思有径，序以成章」 · *Continuous is created by Continuous*
+
+**面向 Codex、Antigravity 与 Claude Code 的本机统一工作台。**<br/>
+点开历史对话即在原会话继续，无需强迫新建；跨助手上下文可直达任意已有对话；多模型严谨对比、Git Worktree 防覆盖与一键回滚，全流程留在你自己的电脑里。
+
+<p>
+  <a href="README.md"><strong>English</strong></a> ·
+  <a href="#-一键安装">一键安装</a> ·
+  <a href="#-核心特性">核心特性</a> ·
+  <a href="#-支持的本机-ai-客户端">支持的客户端</a> ·
+  <a href="#-安全与隐私保护">安全与隐私</a>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/License-MIT-0071e3.svg?style=flat-square" alt="License: MIT" />
+  <img src="https://img.shields.io/badge/支持平台-macOS%2013%2B%20%7C%20Linux-1d1d1f.svg?style=flat-square" alt="Platform" />
+  <img src="https://img.shields.io/badge/官方直连-Codex%20%C2%B7%20Antigravity%20%C2%B7%20Claude%20Code-5856d6.svg?style=flat-square" alt="Supported CLIs" />
+  <img src="https://img.shields.io/badge/多语言-10%20种语言与文化排版-1f9d55.svg?style=flat-square" alt="10 Languages" />
+  <img src="https://img.shields.io/badge/隐私-100%25%20纯本机运行-0a84ff.svg?style=flat-square" alt="Local-First" />
+</p>
+
+<br/>
+
+<img src="docs/assets/showcase.gif" alt="Continuous 研序 界面动态演示" width="100%" />
+
+</div>
+
+---
+
+## ✨ 核心特性
+
+- **历史对话点开即继续**：统一读取本机 Codex、Antigravity、Claude Code 与研序记录。默认直接恢复原会话（Codex `thread/resume`、Claude `--resume`、Antigravity `session/load`）与原工作目录——回到原客户端打开同一条历史依然能看到完整交流，不产生多余对话。
+- **A 对话直接发给已有 B 对话**：无需被迫新建任务。勾选 A 对话中的关键片段，直接带入研序、Codex、Antigravity 或 Claude 中**已有的 B 对话**，保留 B 原有上下文。
+- **双栏 / 四栏严谨对比**：切入对比模式默认「同时发给全部」保证同题对比；窗格标题常驻显示推理档位，两边档位不一致时支持一键对齐；空窗格支持一键同步左侧对话上下文。
+- **10 种主流语言与国家文化排版**：支持简体中文、繁體中文、English、日本語、한국어、Español、Français、Deutsch、Português、Русский，品牌与标语自动切换对应文化风格的经典字体与标点（宋韵、明朝、明조、New York、Didot、Palatino、包豪斯几何、西里尔古典衬线）。
+- **技能库、Harness 工程与 GitHub URL 安装**：内置 5 阶段 Harness 纪律（`Plan → Work → Review → Sync → Release`）；粘贴任意 `github.com` 技能或 Harness 链接即可扫描差异、来源、版本与许可证，确认后再安装。
+- **安全护栏与一键回滚**：只读 / 改前确认 / 自动执行三档权限；原会话恢复失败绝不静默新建空白对话；审查模式彻底拦截写入；智能 Git Worktree（单助手直连可见未提交改动，多助手自动独立副本）配防覆盖冲突检测与一键回滚。
+- **Auto-Research 7 阶段科研流水线**：文献 → 选题 → 方案冻结 → 沙箱实验棘轮 → 证据审计 → 写作 → 独立终审，全程留存运行账本且支持结论数字点击溯源。
+
+---
+
+## ⚡ 一键安装
+
+### 方式一：单行命令安装（推荐 · macOS & Linux）
+
+仅需本机已有 **Python 3.11+**（无需安装 Node.js）。在 macOS 上会自动编译并签名 **`~/Applications/研序.app`**，同时安装命令行快捷入口 `continuous-yanxu`，并自动扫描本机已安装的 Codex / Antigravity / Claude Code 客户端。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/li-zijun/continuous-yanxu/main/install.sh | bash
+```
+
+或者先克隆仓库后一键安装：
+
+```bash
+git clone https://github.com/li-zijun/continuous-yanxu.git
+cd continuous-yanxu
+./install.sh
+```
+
+### 方式二：下载 macOS `.dmg` 安装包
+
+前往 [**Releases**](../../releases) 下载 `Continuous-Yanxu-1.0.0-macOS-arm64.dmg`，将 **`Continuous 研序.app`** 拖进「应用程序」文件夹即可双击使用。
+
+### 方式三：免编译直接启动浏览器版
+
+```bash
+./start.sh
+```
+
+---
+
+## 🤖 支持的本机 AI 客户端
+
+本机只要安装并登录以下任意 1 个或多个官方 CLI 即可开箱使用（点击左下角「本地已连接」随时一键体检）：
+
+| 助手 | 官方 CLI / 协议 | 原会话直连 | 推理档位 | 历史读取 |
+| :--- | :--- | :---: | :---: | :---: |
+| **Codex** (OpenAI) | `codex app-server` | ✅ `thread/resume` + 主动 `thread/fork` | 7 档（低 → 持久） | ✅ 本机只读 |
+| **Antigravity** (Google) | `agy acp` | ✅ CLI `session/load` / 桌面零表单续接 | 按模型动态读取 | ✅ 本机只读 |
+| **Claude Code** (Anthropic) | `claude -p --output-format stream-json` | ✅ `--resume` | 5 档（低 → 最高） | ✅ `~/.claude/projects` |
+
+---
+
+## 🛡️ 安全与隐私保护
+
+- **纯本机运行**：服务仅监听 `127.0.0.1`，严格校验 `Host` / `Origin` 与随机 `HttpOnly` Cookie，不向任何第三方中转服务器上传聊天记录或代码。
+- **零凭据读取**：绝不读取你的账号密码、API Key 或本地 Cookie，全部通过官方 CLI 自身会话执行。
+- **多窗口防串线 & 防覆盖**：每个标签页/窗口独立维护当前对话 ID；Worktree 合入与一键回滚均先核对基线哈希，绝不静默覆盖你后来手动修改的文件。
+
+---
+
+## 📄 开源协议
+
+本项目基于 [MIT License](LICENSE) 开源。

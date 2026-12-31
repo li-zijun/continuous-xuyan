@@ -1,0 +1,9 @@
+defaults: {max_rounds: 4, pass_score: 7, stage_timeout_min: 30, total_timeout_min: 180}
+stages:
+  - {id: literature, mode: cross_review, executor: antigravity, reviewer: codex, outputs: [literature/]}
+  - {id: ideas, mode: race, agents: [codex, antigravity], outputs: [ideas.md], human_gate: true}
+  - {id: plan, mode: cross_review, executor: codex, reviewer: antigravity, outputs: [plan.md, eval/], human_gate: true}
+  - {id: experiment, mode: ratchet, executor: codex, max_trials: 20, outputs: [runs/]}
+  - {id: audit, mode: solo, executor: antigravity, permission: read_only, outputs: [reviews/audit.md, claims.md]}
+  - {id: writing, mode: cross_review, executor: codex, reviewer: antigravity, outputs: [paper/]}
+  - {id: final, mode: solo, executor: antigravity, fresh_session: true, permission: read_only, outputs: [reviews/final.md], human_gate: true}

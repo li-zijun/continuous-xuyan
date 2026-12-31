@@ -1,0 +1,2876 @@
+/* Apple macOS Sequoia / HIG Design System for Yanxu 2.2 */
+:root {
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --side: rgba(245, 245, 247, 0.86);
+  --side-solid: #f5f5f7;
+  --ink: #1d1d1f;
+  --muted: #6e6e73;
+  --sub: #424245;
+  --line: rgba(0, 0, 0, 0.09);
+  --soft: rgba(0, 0, 0, 0.048);
+  --accent: #0071e3;
+  --accent2: #007aff;
+  --tint: rgba(0, 122, 255, 0.1);
+  --ok: #1f9d55;
+  --ok-tint: rgba(52, 199, 89, 0.12);
+  --harness: #5856d6;
+  --harness-tint: rgba(88, 86, 214, 0.11);
+  --warn: #b25000;
+  --sand: rgba(255, 159, 10, 0.12);
+  --warnline: rgba(255, 159, 10, 0.34);
+  --error: #d70015;
+  --edge: inset 0 0.5px 0 rgba(255, 255, 255, 0.85);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 0.5px 1px rgba(0, 0, 0, 0.04);
+  --elev:
+    0 12px 32px rgba(0, 0, 0, 0.06),
+    0 2px 6px rgba(0, 0, 0, 0.035),
+    0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "PingFang SC", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+:root[data-theme="dark"] {
+  --bg: #161618;
+  --side: rgba(30, 30, 33, 0.86);
+  --side-solid: #1e1e21;
+  --panel: #232327;
+  --ink: #f5f5f7;
+  --muted: #98989d;
+  --sub: #d1d1d6;
+  --line: rgba(255, 255, 255, 0.11);
+  --soft: rgba(255, 255, 255, 0.075);
+  --accent: #0a84ff;
+  --accent2: #0a84ff;
+  --tint: rgba(10, 132, 255, 0.18);
+  --ok: #30d158;
+  --ok-tint: rgba(48, 209, 88, 0.15);
+  --harness: #7d7aff;
+  --harness-tint: rgba(125, 122, 255, 0.18);
+  --warn: #ffd60a;
+  --sand: rgba(255, 159, 10, 0.16);
+  --warnline: rgba(255, 159, 10, 0.36);
+  --error: #ff453a;
+  --edge: inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --elev:
+    0 18px 42px rgba(0, 0, 0, 0.44),
+    0 2px 8px rgba(0, 0, 0, 0.28),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Instant tactile Apple feedback on press */
+button:not(:disabled) {
+  transition:
+    background 0.16s var(--ease-apple),
+    color 0.16s var(--ease-apple),
+    border-color 0.16s var(--ease-apple),
+    box-shadow 0.16s var(--ease-apple),
+    transform 0.11s ease-out;
+}
+button:not(:disabled):active {
+  transform: scale(0.975);
+}
+.solid:not(:disabled):hover,
+.send:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent2) 88%, black);
+}
+:root[data-theme="dark"] .solid:not(:disabled):hover,
+:root[data-theme="dark"] .send:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent2) 88%, white);
+}
+
+/* Frosted Apple Sheet Modals */
+.backdrop {
+  background: rgba(0, 0, 0, 0.26);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  animation: appleScrimIn 180ms var(--ease-apple);
+}
+.dialog {
+  border-radius: 18px;
+  border: 0.5px solid var(--line);
+  box-shadow:
+    0 24px 68px rgba(0, 0, 0, 0.22),
+    0 2px 10px rgba(0, 0, 0, 0.08),
+    var(--edge);
+  animation: appleSheetIn 220ms var(--ease-apple);
+}
+.dialog header {
+  padding: 15px 20px 13px;
+}
+.dialog header h3 {
+  font-size: 15.5px;
+  font-weight: 620;
+  letter-spacing: -0.015em;
+}
+@keyframes appleScrimIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes appleSheetIn {
+  from {
+    opacity: 0;
+    transform: scale(0.965) translateY(6px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
+}
+
+/* Unified macOS Sidebar with Vibrancy */
+.workdesk {
+  grid-template-columns: clamp(246px, 18.5vw, 276px) minmax(0, 1fr);
+  background: var(--bg);
+}
+.deskRail {
+  background: var(--side);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border-right: 0.5px solid var(--line);
+  padding: 12px 12px 10px;
+  gap: 2px;
+  overflow: hidden;
+}
+/* Reserve clean space for native macOS window traffic lights & titlebar band without indenting .deskTop right edge */
+html.mac-app .deskRail {
+  padding-top: 38px;
+}
+html.mac-app .deskMain {
+  padding-top: 28px;
+}
+html.mac-app .deskTop {
+  padding-top: 4px;
+  padding-right: 0;
+}
+html.mac-app .workdesk.noRail .deskTop {
+  padding-left: 72px;
+}
+.deskBrand {
+  height: auto;
+  min-height: 44px;
+  padding: 2px 2px 6px;
+  gap: 8px;
+}
+.brandTitleCol {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.24;
+  gap: 1px;
+}
+.brandTitleCol b {
+  font-size: 13.5px;
+  font-weight: 660;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brandTitleCol small {
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.deskBrand img {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+.newTaskBtn {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 8px 11px;
+  min-height: 36px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 560;
+  color: var(--ink);
+  background: var(--panel);
+  border: 0.5px solid var(--line);
+  box-shadow: var(--shadow), var(--edge);
+  margin: 6px 0 8px;
+}
+.newTaskBtn:hover:not(:disabled) {
+  background: var(--panel);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+}
+.deskRail kbd {
+  font: 11px/1.15 var(--mono);
+  color: var(--muted);
+  background: var(--soft);
+  border-radius: 5px;
+  padding: 2px 5px;
+}
+.deskRail .mainNav {
+  padding: 4px 0 10px;
+  border-bottom: 0.5px solid var(--line);
+  display: grid;
+  gap: 2px;
+}
+.deskRail .mainNav button,
+.deskRail .deskSupport button {
+  min-height: 35px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 480;
+  color: var(--sub);
+  gap: 10px;
+}
+.deskRail .mainNav button svg,
+.deskRail .deskSupport button svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+  opacity: 0.88;
+}
+.deskRail .mainNav button.harnessNav svg {
+  color: var(--harness);
+}
+.deskRail .mainNav button.activeNav {
+  background: var(--harness-tint);
+  color: var(--harness);
+  font-weight: 580;
+}
+.navEn {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 400;
+  margin-left: auto;
+  letter-spacing: 0.01em;
+}
+.deskRail .mainNav button small {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--sub);
+  font-size: 11px;
+  font-weight: 520;
+}
+.deskRail .sectionTitle {
+  padding: 14px 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+.deskRail .taskList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+}
+.taskRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.taskRow > button:first-child {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  gap: 8px;
+}
+.taskDelBtn {
+  position: absolute;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  padding: 0 !important;
+  min-height: 0 !important;
+  border-radius: 6px;
+  color: var(--muted);
+  opacity: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+}
+.taskRow:hover .taskDelBtn,
+.taskDelBtn:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.taskDelBtn:hover {
+  color: var(--error) !important;
+  background: color-mix(in srgb, var(--error) 12%, var(--panel)) !important;
+}
+.taskDelBtn svg {
+  width: 13px !important;
+  height: 13px !important;
+}
+.deskRail .taskList button svg {
+  width: 14.5px;
+  height: 14.5px;
+  color: var(--muted);
+}
+.deskRail .taskList button.selected {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 560;
+}
+.deskRail .taskList button.selected svg {
+  color: var(--accent);
+}
+.taskPathTag {
+  font-size: 10.5px;
+  color: var(--ok);
+  background: var(--ok-tint);
+  padding: 1px 6px;
+  border-radius: 99px;
+  flex-shrink: 0;
+  font-weight: 540;
+}
+.taskHarnessTag {
+  font-size: 10.5px;
+  color: var(--harness);
+  background: var(--harness-tint);
+  padding: 1px 6px;
+  border-radius: 99px;
+  flex-shrink: 0;
+  font-weight: 540;
+}
+.tourInvite {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 10px 11px;
+  margin: 6px 0;
+  border-radius: 13px;
+  background: var(--panel);
+  border: 0.5px solid var(--line);
+  box-shadow: var(--shadow);
+  gap: 10px;
+}
+.tourInvite:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--panel);
+}
+.tourInvite > span {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--tint);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.tourInvite b {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.tourInvite small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.deskSupport {
+  padding: 8px 0 4px !important;
+  border-bottom: 0 !important;
+  border-top: 0.5px solid var(--line);
+}
+.railBottom {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  height: auto;
+  padding: 8px 0 2px;
+  gap: 6px;
+  border-top: 0.5px solid var(--line);
+  flex-shrink: 0;
+}
+.railFootActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.railFootActions .langSelect {
+  flex: 1;
+  min-width: 0;
+}
+.railFootActions .langSelect .appleSelectBtn {
+  width: 100%;
+  border-radius: 9px !important;
+  min-height: 30px !important;
+  padding: 4px 9px !important;
+  font-size: 12px !important;
+  background: var(--soft);
+}
+.themeFootBtn {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 9px !important;
+  background: var(--soft) !important;
+  border: 0.5px solid var(--line) !important;
+  flex-shrink: 0;
+}
+.themeFootBtn:hover {
+  background: var(--panel) !important;
+}
+
+/* Main workspace & Apple Unified Toolbar */
+.deskMain {
+  background: var(--bg);
+  padding: 0 clamp(20px, 2.6vw, 38px) 14px;
+  gap: 10px;
+}
+.deskTop {
+  height: 54px;
+  padding-top: 8px;
+  gap: 8px;
+}
+.nameTask {
+  padding: 5px 8px;
+  border-radius: 9px;
+  max-width: 34vw;
+  min-width: 0;
+}
+.nameTask h2 {
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -0.016em;
+}
+.nameTask svg {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.14s;
+}
+.nameTask:hover svg {
+  opacity: 1;
+}
+
+/* Authentic macOS Segmented Control */
+.viewSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2.5px;
+  border-radius: 10px;
+  background: var(--soft);
+  border: 0.5px solid var(--line);
+}
+.viewSwitch button {
+  padding: 4.5px 10px;
+  border-radius: 7.5px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  gap: 5px;
+}
+.viewSwitch button svg {
+  width: 13.5px;
+  height: 13.5px;
+}
+.viewSwitch button[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.1),
+    0 0.5px 1px rgba(0, 0, 0, 0.06),
+    var(--edge);
+}
+.flowOpen {
+  border: 0.5px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  padding: 5px 11px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 520;
+  color: var(--sub);
+}
+.flowOpen:hover:not(:disabled) {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+/* Harness Mode Strip (Apple Pill Bar) */
+.harnessBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  border-radius: 13px;
+  background: var(--harness-tint);
+  border: 0.5px solid color-mix(in srgb, var(--harness) 26%, transparent);
+  font-size: 12px;
+  color: var(--sub);
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.harnessBar::-webkit-scrollbar {
+  display: none;
+}
+.monoDesk .harnessBar {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+}
+.harnessBar .harnessTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--harness);
+  font-weight: 620;
+  flex-shrink: 0;
+}
+.harnessBar .harnessTitle svg {
+  width: 14.5px;
+  height: 14.5px;
+}
+.harnessPhases {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+  border: 0.5px solid var(--line);
+  flex-shrink: 0;
+}
+.harnessPhases button {
+  padding: 3.5px 9px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 520;
+  color: var(--sub);
+}
+.harnessPhases button[aria-pressed="true"] {
+  background: var(--harness);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--harness) 35%, transparent);
+}
+.harnessBar .harnessFlowBtn {
+  margin-left: auto;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  color: var(--harness);
+  background: var(--panel);
+  border: 0.5px solid color-mix(in srgb, var(--harness) 28%, var(--line));
+  font-weight: 550;
+}
+.harnessBar .harnessClose {
+  padding: 4px 7px;
+  border-radius: 99px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Shared workspace directory banner */
+.sharedBanner {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 13px;
+  border-radius: 13px;
+  background: var(--ok-tint);
+  border: 0.5px solid color-mix(in srgb, var(--ok) 28%, transparent);
+  font-size: 12.5px;
+  color: var(--sub);
+  flex-shrink: 0;
+}
+.monoDesk .sharedBanner {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+}
+.sharedBanner.warn {
+  background: var(--sand);
+  border-color: var(--warnline);
+  color: var(--warn);
+}
+.sharedBanner > svg {
+  width: 15px;
+  height: 15px;
+  color: var(--ok);
+  flex-shrink: 0;
+}
+.sharedBanner.warn > svg {
+  color: var(--warn);
+}
+.sharedBanner .sharedMeta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow: hidden;
+}
+.sharedBanner .sharedMeta b {
+  color: var(--ink);
+  white-space: nowrap;
+}
+.sharedBanner .sharedMeta code {
+  font: 11.5px var(--mono);
+  color: var(--sub);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sharedBanner .sharedBadge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--panel);
+  color: var(--ok);
+  font-weight: 560;
+  border: 0.5px solid color-mix(in srgb, var(--ok) 26%, transparent);
+  white-space: nowrap;
+}
+.sharedBanner button {
+  font-size: 12px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-weight: 520;
+}
+.sharedBanner button:hover {
+  background: var(--panel);
+}
+
+/* Apple Minimalist Welcome Home — Scrollable Safe Centering + Subtle Ambient Motion */
+.welcomeDesk .deskMain {
+  justify-content: flex-start;
+}
+.welcomeStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 4px 12px;
+}
+.welcomeStage::before {
+  content: "";
+  position: absolute;
+  top: -40px;
+  left: 50%;
+  width: min(680px, 88vw);
+  height: 300px;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(ellipse at 36% 45%, color-mix(in srgb, var(--accent) 13%, transparent) 0%, transparent 62%),
+    radial-gradient(ellipse at 66% 52%, color-mix(in srgb, var(--harness) 11%, transparent) 0%, transparent 64%);
+  filter: blur(36px);
+  pointer-events: none;
+  z-index: 0;
+  animation: auroraDrift 14s ease-in-out infinite alternate;
+}
+.welcomeInner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 780px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  animation: heroRise 420ms var(--ease-apple) both;
+}
+@keyframes auroraDrift {
+  0% {
+    opacity: 0.72;
+    transform: translateX(-50%) scale(0.96) translateY(0px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-48%) scale(1.04) translateY(8px);
+  }
+  100% {
+    opacity: 0.78;
+    transform: translateX(-52%) scale(0.98) translateY(-4px);
+  }
+}
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes orbFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes dotPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 45%, transparent);
+  }
+  55% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--ok) 0%, transparent);
+  }
+}
+.dot.green {
+  animation: dotPulse 2.8s ease-out infinite;
+}
+.claudeMark {
+  width: 21px;
+  height: 21px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #d97757 0%, #c15f3c 100%);
+  color: #ffffff;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.toast {
+  bottom: 54px !important;
+}
+.welcomeHead {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 6px 12px 2px;
+  gap: 8px;
+}
+.welcomeHead h1 {
+  font-size: clamp(25px, 2.7vw, 31px);
+  font-weight: 660;
+  line-height: 1.18;
+  letter-spacing: -0.026em;
+  color: var(--ink);
+  font-optical-sizing: auto;
+}
+
+/* Cultural Brand & Slogan Typography across 10 Languages */
+.culturalEmblem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+.culturalBrand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 13.5px;
+  color: var(--sub);
+  letter-spacing: 0.04em;
+}
+.culturalBrand .brandLatin {
+  font-weight: 580;
+  letter-spacing: 0.06em;
+}
+.culturalBrand .brandSep {
+  color: var(--accent);
+  opacity: 0.72;
+}
+.culturalBrand .brandHan {
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+.welcomeMottoLine {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--accent);
+  line-height: 1.45;
+}
+.welcomeMottoLine .mottoPrimary {
+  font-weight: 560;
+}
+.welcomeMottoLine .mottoSecondary {
+  font-family: "New York", "Iowan Old Style", Georgia, serif;
+  font-style: italic;
+  font-size: 12.5px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+/* Chinese Simplified — Eastern Song/Ink Editorial Harmony */
+.culturalEmblem.lang-zh-CN .brandHan,
+.culturalEmblem.lang-zh-CN .mottoPrimary {
+  font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  letter-spacing: 0.14em;
+}
+.culturalEmblem.lang-zh-CN .brandLatin {
+  font-family: "New York", "Iowan Old Style", Georgia, serif;
+  font-style: italic;
+  letter-spacing: 0.04em;
+}
+/* Chinese Traditional — Classic Ming Editorial Grace */
+.culturalEmblem.lang-zh-TW .brandHan,
+.culturalEmblem.lang-zh-TW .mottoPrimary {
+  font-family: "Songti TC", "PMingLiU", "STSong", Georgia, serif;
+  letter-spacing: 0.16em;
+}
+/* Japanese — Minimalist Mincho Ma (間) Elegance */
+.culturalEmblem.lang-ja .brandHan,
+.culturalEmblem.lang-ja .mottoPrimary {
+  font-family: "Hiragino Mincho ProN", "YuMincho", "Shippori Mincho", serif;
+  letter-spacing: 0.12em;
+  font-weight: 500;
+}
+/* Korean — Clean Myeongjo Editorial Poise */
+.culturalEmblem.lang-ko .brandHan,
+.culturalEmblem.lang-ko .mottoPrimary {
+  font-family: "AppleMyungjo", "NanumMyeongjo", Georgia, serif;
+  letter-spacing: 0.06em;
+}
+/* English — Apple New York Editorial Serif */
+.culturalEmblem.lang-en .brandLatin,
+.culturalEmblem.lang-en .mottoPrimary {
+  font-family: "New York", "Iowan Old Style", Georgia, serif;
+  font-style: italic;
+  letter-spacing: 0.025em;
+}
+/* French — Parisian Didot Haute Typographie */
+.culturalEmblem.lang-fr .brandLatin,
+.culturalEmblem.lang-fr .mottoPrimary {
+  font-family: Didot, Baskerville, "Iowan Old Style", Georgia, serif;
+  font-style: italic;
+  letter-spacing: 0.045em;
+}
+/* German — Bauhaus / Swiss Geometric Precision */
+.culturalEmblem.lang-de .brandLatin,
+.culturalEmblem.lang-de .mottoPrimary {
+  font-family: "Helvetica Neue", -apple-system, sans-serif;
+  letter-spacing: 0.04em;
+  font-weight: 500;
+}
+/* Spanish & Portuguese — Warm Iberian Palatino Humanist */
+.culturalEmblem.lang-es .brandLatin,
+.culturalEmblem.lang-es .mottoPrimary,
+.culturalEmblem.lang-pt .brandLatin,
+.culturalEmblem.lang-pt .mottoPrimary {
+  font-family: Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+  font-style: italic;
+  letter-spacing: 0.03em;
+}
+/* Russian — Classic Literary Cyrillic Antiqua */
+.culturalEmblem.lang-ru .brandLatin,
+.culturalEmblem.lang-ru .mottoPrimary {
+  font-family: "PT Serif", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  letter-spacing: 0.035em;
+}
+/* Cultural Accent in Sidebar Brand Header */
+:root[lang="zh-CN"] .brandTitleCol small {
+  font-family: "Songti SC", "STSong", Georgia, serif;
+  letter-spacing: 0.08em;
+}
+:root[lang="zh-TW"] .brandTitleCol small {
+  font-family: "Songti TC", "PMingLiU", Georgia, serif;
+  letter-spacing: 0.08em;
+}
+:root[lang="ja"] .brandTitleCol small {
+  font-family: "Hiragino Mincho ProN", "YuMincho", serif;
+  letter-spacing: 0.05em;
+}
+:root[lang="ko"] .brandTitleCol small {
+  font-family: "AppleMyungjo", serif;
+}
+:root[lang="fr"] .brandTitleCol small {
+  font-family: Didot, Baskerville, Georgia, serif;
+  font-style: italic;
+}
+:root[lang="en"] .brandTitleCol small,
+:root[lang="es"] .brandTitleCol small,
+:root[lang="pt"] .brandTitleCol small,
+:root[lang="ru"] .brandTitleCol small {
+  font-family: "New York", Palatino, Georgia, serif;
+  font-style: italic;
+}
+
+/* Native Direct Resume Badge, Sync Context Pill & Worktree Mode Segmented Control */
+.nativeTag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7.5px;
+  border-radius: 99px;
+  background: var(--ok-tint);
+  color: var(--ok);
+  border: 0.5px solid color-mix(in srgb, var(--ok) 28%, transparent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.nativeTag.ctx {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.syncCtxBtn {
+  margin-top: 4px;
+  padding: 7px 14px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 560;
+  background: var(--tint);
+  color: var(--accent);
+  border: 0.5px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  gap: 6px;
+}
+.syncCtxBtn:hover:not(:disabled) {
+  background: var(--accent2);
+  color: #ffffff;
+}
+.wtModeSeg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2.5px;
+  border-radius: 10px;
+  background: var(--soft);
+  border: 0.5px solid var(--line);
+  flex-shrink: 0;
+}
+.wtModeSeg.blockSeg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+}
+.wtModeSeg button {
+  padding: 4.5px 9px;
+  border-radius: 7.5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.wtModeSeg button[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+.welcomeSub {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 560px;
+}
+.appleOrb {
+  width: 50px;
+  height: 50px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+  background: linear-gradient(145deg, #ffffff 0%, #eef4ff 55%, #e6ecff 100%);
+  border: 0.5px solid rgba(0, 122, 255, 0.2);
+  box-shadow:
+    0 8px 22px rgba(0, 122, 255, 0.13),
+    0 2px 6px rgba(0, 0, 0, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  animation: orbFloat 5.2s ease-in-out infinite;
+  transition: transform 0.25s var(--ease-apple), box-shadow 0.25s var(--ease-apple);
+}
+.appleOrb:hover {
+  transform: scale(1.06) rotate(-2deg);
+  box-shadow:
+    0 12px 30px rgba(0, 122, 255, 0.22),
+    0 2px 8px rgba(0, 0, 0, 0.08);
+}
+:root[data-theme="dark"] .appleOrb {
+  background: linear-gradient(145deg, #2a2d38 0%, #1f2536 60%, #1c1e26 100%);
+  border-color: rgba(10, 132, 255, 0.34);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.44),
+    0 0 20px rgba(10, 132, 255, 0.15),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.16);
+}
+.appleOrb img {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+.flight {
+  width: 164px;
+  height: 70px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.resumeMark {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: var(--tint);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--edge);
+}
+.resumeMark svg {
+  width: 22px;
+  height: 22px;
+}
+.readBrief {
+  padding: 6px 13px;
+  border-radius: 99px;
+  background: var(--soft);
+  border: 0.5px solid var(--line);
+  color: var(--sub);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.readBrief:hover {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+/* Single-pane Apple Reading Column */
+.monoDesk .panes {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+}
+.monoDesk .pane {
+  border: 0;
+  background: transparent;
+  box-shadow: none !important;
+  border-radius: 0;
+}
+.monoDesk .pane > header {
+  min-height: 40px;
+  padding: 0 4px 8px;
+  border-bottom: 0.5px solid var(--line);
+  background: transparent;
+}
+.monoDesk .pane .chat {
+  padding: 18px 6px 12px;
+  gap: 18px;
+}
+.monoDesk .pane article {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.monoDesk .pane article.user {
+  align-self: flex-end;
+  max-width: 82%;
+  background: var(--accent2);
+  color: #ffffff;
+  border-radius: 18px 18px 5px 18px;
+  padding: 10px 15px;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent2) 24%, transparent);
+}
+.monoDesk .pane article.user .replyMarkdown,
+.monoDesk .pane article.user .replyMarkdown :is(h1, h2, h3, h4, p, a, code) {
+  color: #ffffff;
+}
+.monoDesk .pane article.user .replyMarkdown code {
+  background: rgba(255, 255, 255, 0.18);
+}
+.monoDesk .pane article.user .meta {
+  display: none;
+}
+.monoDesk .pane article.assistant {
+  padding: 4px 2px;
+}
+.monoDesk .pane article.error {
+  background: color-mix(in srgb, var(--error) 8%, var(--panel));
+  border: 0.5px solid color-mix(in srgb, var(--error) 28%, transparent);
+  border-radius: 14px;
+  padding: 11px 14px;
+}
+
+/* Floating Apple Glass Composer */
+.composeWrap {
+  width: 100%;
+  flex-shrink: 0;
+}
+.welcomeDesk .composeWrap {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  padding-bottom: 4px;
+}
+.monoDesk:not(.welcomeDesk) .composeWrap {
+  max-width: 780px;
+  margin: 0 auto;
+}
+.deskMain .composer {
+  background: var(--panel);
+  border: 0.5px solid var(--line);
+  border-radius: 20px;
+  padding: 13px 15px 11px;
+  box-shadow: var(--elev);
+  transition: border-color 0.18s var(--ease-apple), box-shadow 0.18s var(--ease-apple);
+}
+.deskMain .composer:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  box-shadow:
+    var(--elev),
+    0 0 0 3.5px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.taskContext {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 0.5px solid var(--line);
+}
+.taskContext > button {
+  padding: 3.5px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sub);
+  background: var(--soft);
+  border: 0.5px solid var(--line);
+  gap: 5px;
+}
+.taskContext > button.sharedCtx {
+  color: var(--ok);
+  background: var(--ok-tint);
+  border-color: color-mix(in srgb, var(--ok) 26%, transparent);
+}
+.taskContext > button.harnessCtx {
+  color: var(--harness);
+  background: var(--harness-tint);
+  border-color: color-mix(in srgb, var(--harness) 28%, transparent);
+}
+.taskContext > button svg {
+  width: 13px;
+  height: 13px;
+}
+.once {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3.5px 10px;
+  border-radius: 99px;
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 520;
+}
+.once button {
+  padding: 1px 5px;
+  font-size: 11.5px;
+  color: var(--accent);
+  text-decoration: underline;
+}
+.deskMain .composer textarea {
+  width: 100%;
+  border: 0;
+  outline: none !important;
+  resize: none;
+  background: transparent;
+  padding: 2px 4px;
+  font-size: 14.5px;
+  line-height: 1.62;
+  color: var(--ink);
+  min-height: 46px;
+}
+.deskMain .composer footer {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.composerTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.composerTools::-webkit-scrollbar {
+  display: none;
+}
+.composerSendGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.addMaterial,
+.pickAssistant,
+.harnessBtn,
+.deskMain .chooseSkill {
+  padding: 5.5px 10px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--sub);
+  background: transparent;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.pickAssistant span {
+  max-width: 148px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deskMain .chooseSkill,
+.harnessBtn {
+  background: var(--soft);
+  border: 0.5px solid var(--line);
+}
+.deskMain .chooseSkill.active {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.harnessBtn.active {
+  background: var(--harness-tint);
+  color: var(--harness);
+  border-color: color-mix(in srgb, var(--harness) 34%, transparent);
+  font-weight: 580;
+}
+.addMaterial:hover:not(:disabled),
+.pickAssistant:hover:not(:disabled),
+.harnessBtn:hover:not(:disabled),
+.deskMain .chooseSkill:hover:not(:disabled) {
+  background: var(--soft);
+  color: var(--ink);
+}
+.pickAssistant {
+  border: 0.5px solid var(--line);
+  background: var(--soft);
+}
+.pickAssistant svg:last-child {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+}
+
+/* Apple Effort Pill in Composer & Pane Header */
+.effortPill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5.5px 9px 5.5px 10px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 520;
+  color: var(--sub);
+  background: var(--soft);
+  border: 0.5px solid var(--line);
+  cursor: pointer;
+  transition:
+    background 0.16s var(--ease-apple),
+    color 0.16s var(--ease-apple),
+    border-color 0.16s var(--ease-apple);
+}
+.effortPill:hover {
+  background: var(--panel);
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
+}
+.effortPill.active {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+  font-weight: 580;
+}
+.effortPill.highTier {
+  background: var(--harness-tint);
+  color: var(--harness);
+  border-color: color-mix(in srgb, var(--harness) 34%, transparent);
+}
+.effortPill.auto {
+  cursor: default;
+  color: var(--muted);
+  font-weight: 480;
+}
+.effortPill > svg:first-child {
+  width: 13.5px;
+  height: 13.5px;
+  flex-shrink: 0;
+}
+.effortPill > svg:last-child {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+  pointer-events: none;
+  flex-shrink: 0;
+}
+.effortPill select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding-right: 2px;
+  max-width: 128px;
+}
+.effortPill select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.effortBadge {
+  font-size: 11px;
+  font-weight: 580;
+  padding: 2px 7.5px;
+  border-radius: 99px;
+  background: var(--tint);
+  color: var(--accent);
+  border: 0.5px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  flex-shrink: 0;
+}
+
+/* Modal Segmented Effort Picker & Codex Quota Strip */
+.effortField {
+  margin: 10px 0 6px;
+}
+.effortHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+  flex-wrap: wrap;
+}
+.effortHead > span {
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--ink);
+}
+.effortHead > small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.effortGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--soft);
+  border: 0.5px solid var(--line);
+}
+.effortGrid button {
+  padding: 5.5px 11px;
+  border-radius: 8.5px;
+  font-size: 12.5px;
+  font-weight: 520;
+  color: var(--sub);
+  background: transparent;
+}
+.effortGrid button:hover:not(.selected) {
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  color: var(--ink);
+}
+.effortGrid button.selected {
+  background: var(--accent2);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--accent2) 34%, transparent);
+}
+.effortAutoNote {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--side-solid);
+  border: 0.5px solid var(--line);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.quotaStrip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  border: 0.5px solid var(--line);
+  background: var(--side-solid);
+}
+.quotaStrip.blocked {
+  background: var(--sand);
+  border-color: var(--warnline);
+}
+.quotaStrip.ok {
+  background: var(--ok-tint);
+  border-color: color-mix(in srgb, var(--ok) 26%, transparent);
+}
+.quotaStripBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.quotaStripBody b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.quotaStrip.blocked .quotaStripBody b {
+  color: var(--warn);
+}
+.quotaStripBody small {
+  font-size: 11.5px;
+  color: var(--sub);
+}
+
+/* Quota & Error Notice Bar Actions */
+.deskMain .notice.err,
+.deskMain .notice.quotaBanner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 13px;
+  border-radius: 13px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  flex-wrap: wrap;
+}
+.monoDesk .notice.err,
+.monoDesk .notice.quotaBanner {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+}
+.deskMain .notice.err > span {
+  flex: 1;
+  min-width: 220px;
+}
+.deskMain .notice.quotaBanner {
+  background: var(--sand);
+  border: 0.5px solid var(--warnline);
+  color: var(--sub);
+}
+.quotaText {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.quotaText b {
+  color: var(--warn);
+  font-weight: 600;
+}
+.quotaText small {
+  font-size: 11.5px;
+  color: var(--sub);
+}
+.noticeActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.noticeActions button.solid,
+.noticeActions button.light {
+  padding: 5px 11px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 560;
+}
+.noticeActions .icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 99px;
+}
+.deskMain .send {
+  width: 34px;
+  height: 34px;
+  border-radius: 99px;
+  padding: 0;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent2) 32%, transparent);
+}
+.sendNote {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 9px;
+}
+
+/* Apple Bento Starter Cards */
+.tryit {
+  margin-top: 18px;
+}
+.tryLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+.tryLabel b {
+  font-size: 12.5px;
+  color: var(--sub);
+  font-weight: 600;
+}
+.tryLabel span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.exampleGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.exampleGrid button {
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: var(--side-solid);
+  border: 0.5px solid var(--line);
+  box-shadow: var(--shadow);
+  gap: 11px;
+  white-space: normal;
+}
+.exampleGrid button:hover {
+  transform: translateY(-1.5px);
+  background: var(--panel);
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--line));
+  box-shadow: var(--elev);
+}
+.exampleIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.exampleGrid button.harnessCard .exampleIcon {
+  background: var(--harness-tint);
+  color: var(--harness);
+}
+.exampleGrid button > div {
+  min-width: 0;
+  flex: 1;
+}
+.exampleGrid button b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.exampleGrid button small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.exampleGrid button > svg:last-child {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+/* Footer strip */
+.deskFoot {
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 4px 2px 0;
+  margin-top: 0;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+.deskFoot > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  text-align: right;
+}
+.monoDesk .deskFoot {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+}
+.deskFoot button {
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 540;
+}
+.deskFoot button svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Offline sample modal */
+.practice {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.practiceLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 560;
+  width: fit-content;
+}
+.practice h4 {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.exampleAsk,
+.practiceAnswer {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 0.5px solid var(--line);
+  background: var(--side-solid);
+  font-size: 13.5px;
+  line-height: 1.65;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.practiceAnswer {
+  background: var(--panel);
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+}
+.practiceAnswer p {
+  white-space: pre-wrap;
+}
+.practiceAnswer table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.practiceAnswer th,
+.practiceAnswer td {
+  border: 0.5px solid var(--line);
+  padding: 7px 10px;
+  text-align: left;
+}
+.practiceAnswer th {
+  background: var(--soft);
+  font-weight: 600;
+}
+.practiceNext {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--line);
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.practiceNext svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+
+/* Interactive Walkthrough Spotlight */
+.walk {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: auto;
+}
+.highlight {
+  position: fixed;
+  z-index: 61;
+  border-radius: 14px;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.48);
+  transition: all 0.24s var(--ease-apple);
+  pointer-events: none;
+}
+.walkCard {
+  position: fixed;
+  z-index: 62;
+  width: 354px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 0.5px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28), var(--edge);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  transition: left 0.24s var(--ease-apple), top 0.24s var(--ease-apple), bottom 0.24s var(--ease-apple);
+}
+.walkCard h3 {
+  font-size: 16px;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+}
+.walkCard p {
+  font-size: 13px;
+  line-height: 1.62;
+  color: var(--sub);
+}
+.walkCard .actions {
+  margin-top: 6px;
+}
+
+/* Dialog sizing */
+.dialog.guide {
+  width: min(880px, 92vw);
+}
+.dialog.historyDesk {
+  width: min(980px, 94vw);
+}
+.dialog.sample {
+  width: min(640px, 90vw);
+}
+.dialog.sharedPath {
+  width: min(560px, 90vw);
+}
+.dialog.flowMap {
+  width: min(1140px, 95vw);
+}
+.dialog.doctor {
+  width: min(920px, 94vw);
+}
+.dialog.changes {
+  width: min(780px, 92vw);
+}
+.dialog.guide .contents,
+.dialog.historyDesk .contents,
+.dialog.flowMap .contents {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Custom Apple Glass Select Dropdown */
+.appleSelectWrap {
+  position: relative;
+  display: inline-flex;
+}
+.appleSelectWrap.block {
+  display: flex;
+  flex: 1;
+  width: 100%;
+}
+.appleSelectBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--side-solid);
+  border: 0.5px solid var(--line);
+  box-shadow: var(--shadow);
+  justify-content: space-between;
+  min-height: 34px;
+  max-width: 100%;
+}
+.appleSelectWrap.block .appleSelectBtn {
+  width: 100%;
+  padding: 8px 11px;
+  min-height: 38px;
+  background: var(--side-solid);
+}
+.appleSelectWrap.pill .appleSelectBtn {
+  border-radius: 99px;
+  padding: 5.5px 10px;
+  min-height: 31px;
+  font-size: 12.5px;
+  background: var(--soft);
+}
+.appleSelectWrap.compact .appleSelectBtn {
+  border-radius: 99px;
+  padding: 4px 8px;
+  min-height: 28px;
+  font-size: 12px;
+  background: var(--soft);
+  box-shadow: none;
+}
+.appleSelectWrap.active .appleSelectBtn {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+  font-weight: 580;
+}
+.appleSelectWrap.highTier .appleSelectBtn {
+  background: var(--harness-tint);
+  color: var(--harness);
+  border-color: color-mix(in srgb, var(--harness) 34%, transparent);
+}
+.appleSelectWrap.permSelect.readonly .appleSelectBtn {
+  background: var(--soft);
+  color: var(--sub);
+}
+.appleSelectWrap.permSelect.auto .appleSelectBtn {
+  background: var(--sand);
+  color: var(--warn);
+  border-color: var(--warnline);
+}
+.appleSelectBtn:hover:not(:disabled) {
+  background: var(--panel);
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+}
+.appleSelectIcon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.appleSelectIcon svg {
+  width: 14px;
+  height: 14px;
+}
+.appleSelectText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.appleSelectChev {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.appleSelectMenu {
+  position: fixed;
+  z-index: 120;
+  max-height: 340px;
+  overflow: auto;
+  padding: 5px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 0.5px solid var(--line);
+  box-shadow:
+    0 20px 52px rgba(0, 0, 0, 0.22),
+    0 2px 8px rgba(0, 0, 0, 0.08),
+    var(--edge);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.appleSelectOpt {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  align-items: flex-start;
+  padding: 7px 9px;
+  border-radius: 9px;
+  gap: 8px;
+  white-space: normal;
+  color: var(--ink);
+}
+.appleSelectOpt.hl,
+.appleSelectOpt:hover:not(:disabled) {
+  background: var(--soft);
+}
+.appleSelectOpt.active {
+  background: var(--tint);
+  color: var(--accent);
+}
+.appleSelectCheck {
+  width: 14px;
+  height: 16px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.appleSelectCheck svg {
+  width: 13.5px;
+  height: 13.5px;
+}
+.appleSelectOptBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.appleSelectOptRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.appleSelectOptRow b {
+  font-size: 13px;
+  font-weight: 560;
+}
+.appleSelectBadge {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--sub);
+  white-space: nowrap;
+}
+.appleSelectDesc {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* Form Field Row for Custom Selects */
+.fieldRow {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.fieldLabel {
+  font-size: 12.5px;
+  font-weight: 560;
+  color: var(--sub);
+}
+.effortBurnTag {
+  font-size: 11px;
+  font-weight: 580;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--sub);
+}
+.effortExplain {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.warnNote {
+  display: block;
+  color: var(--warn) !important;
+  font-weight: 540;
+}
+
+/* Bottom-left Clickable Connection Status & Language Switcher */
+.connStatusBtn {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--sub);
+  gap: 7px;
+  white-space: nowrap;
+}
+.connStatusBtn span {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.connStatusBtn .connChev {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+  opacity: 0.7;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.connStatusBtn:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.dialog.configurePane .contents {
+  padding-top: 12px;
+  padding-bottom: 14px;
+}
+.dialog.configurePane textarea {
+  min-height: 62px;
+  height: 66px;
+}
+.dialog.configurePane .quotaStrip {
+  padding: 7px 11px;
+  margin-bottom: 8px;
+}
+.dialog.configurePane .fieldRow {
+  margin-bottom: 8px;
+}
+.dialog.configurePane .effortField {
+  margin: 7px 0 4px;
+}
+.dialog.configurePane .extras {
+  margin: 6px 0;
+  padding: 7px 11px;
+}
+
+/* Welcome Motto & Flow Map Hero Button */
+.welcomeMotto {
+  font-size: 12px;
+  font-weight: 580;
+  letter-spacing: 0.03em;
+  color: var(--accent);
+  background: var(--tint);
+  padding: 3px 11px;
+  border-radius: 99px;
+}
+.flowMapHeroBtn {
+  margin-top: 4px;
+  padding: 6px 13px;
+  border-radius: 99px;
+  background: var(--soft);
+  border: 0.5px solid var(--line);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 540;
+  gap: 7px;
+}
+.flowMapHeroBtn:hover {
+  background: var(--panel);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  box-shadow: var(--shadow);
+}
+
+/* Effort Alignment Strip in Comparison Mode */
+.alignBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 12px;
+  background: var(--tint);
+  border: 0.5px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  font-size: 12.5px;
+  color: var(--ink);
+  flex-wrap: wrap;
+}
+.alignBar > svg {
+  width: 14.5px;
+  height: 14.5px;
+  color: var(--accent);
+}
+.alignActions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.alignActions button {
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 560;
+  background: var(--panel);
+  border: 0.5px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  color: var(--accent);
+}
+.alignActions button:hover:not(:disabled) {
+  background: var(--accent2);
+  color: #ffffff;
+}
+
+/* Pane Status, Effort Badge, Error Cards & Inline Rollback */
+.effortBadge.def {
+  background: var(--soft);
+  color: var(--sub);
+  border-color: var(--line);
+}
+.quotaExhaustedText {
+  color: var(--error) !important;
+  font-weight: 580;
+}
+.pane article.errorCard {
+  max-height: none !important;
+  overflow: visible !important;
+  white-space: normal !important;
+  background: color-mix(in srgb, var(--error) 8%, var(--panel));
+  border: 0.5px solid color-mix(in srgb, var(--error) 28%, transparent);
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: var(--ink);
+}
+.pane article.errorCard .meta b {
+  color: var(--error);
+}
+.errorLead {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.errorActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.errorActions .solid,
+.errorActions .light,
+.linkBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 560;
+  text-decoration: none !important;
+}
+.errBody {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rawError {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.rawError summary {
+  cursor: pointer;
+  user-select: none;
+}
+.rawError pre {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--side-solid);
+  border: 0.5px solid var(--line);
+  font: 11.5px/1.5 var(--mono);
+  color: var(--sub);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 150px;
+  overflow: auto;
+}
+.inlineRollback {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 560;
+  background: var(--panel);
+  border: 0.5px solid var(--line);
+  color: var(--accent);
+}
+.inlineRollback svg {
+  width: 12px;
+  height: 12px;
+}
+.rolledTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--ok-tint);
+  color: var(--ok);
+  font-weight: 560;
+}
+.rolledTag.inline {
+  margin-left: auto;
+}
+.once.freshTag {
+  background: var(--sand);
+  color: var(--warn);
+}
+.once.freshTag button {
+  color: var(--warn);
+}
+
+/* Interactive Full-Path FlowMap */
+.flowMapRoot {
+  display: flex;
+  flex-direction: column;
+  height: min(710px, 82vh);
+}
+.flowMapIntro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 0.5px solid var(--line);
+  background: var(--side-solid);
+  flex-wrap: wrap;
+}
+.flowMapBrand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.flowMapBrand > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+}
+.flowMapBrand b {
+  display: block;
+  font-size: 14px;
+}
+.flowMapBrand small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.flowMapLegend {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.flowMapLegend .lg {
+  font-size: 11px;
+  padding: 2.5px 9px;
+  border-radius: 99px;
+  font-weight: 560;
+}
+.lg.blue { background: var(--tint); color: var(--accent); }
+.lg.indigo { background: var(--harness-tint); color: var(--harness); }
+.lg.mint { background: var(--ok-tint); color: var(--ok); }
+.lg.amber { background: var(--sand); color: var(--warn); }
+
+.flowMapCanvas {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.72fr) minmax(290px, 0.92fr);
+}
+.flowMapLanes {
+  padding: 16px 18px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-right: 0.5px solid var(--line);
+}
+.flowLaneTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+.flowLaneTitle svg {
+  width: 13px;
+  height: 13px;
+}
+.flowLaneNodes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr) 14px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 6px;
+}
+.flowArrow {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  opacity: 0.65;
+  align-self: center;
+  justify-self: center;
+  flex-shrink: 0;
+}
+.flowNode {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 68px;
+  justify-content: flex-start;
+  align-items: center;
+  text-align: left;
+  padding: 10px 11px;
+  border-radius: 13px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  gap: 9px;
+  white-space: normal;
+  transition:
+    background 0.16s var(--ease-apple),
+    border-color 0.16s var(--ease-apple),
+    box-shadow 0.16s var(--ease-apple),
+    transform 0.16s var(--ease-apple);
+}
+button.flowNode:hover:not(:disabled):not(.active) {
+  background: color-mix(in srgb, var(--soft) 85%, var(--panel));
+  border-color: color-mix(in srgb, var(--ink) 20%, var(--line));
+}
+button.flowNode.active,
+button.flowNode.active:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--elev);
+  border-color: var(--accent);
+  background: var(--tint);
+}
+button.flowNode.indigo.active,
+button.flowNode.indigo.active:hover:not(:disabled) {
+  border-color: var(--harness);
+  background: var(--harness-tint);
+}
+button.flowNode.mint.active,
+button.flowNode.mint.active:hover:not(:disabled) {
+  border-color: var(--ok);
+  background: var(--ok-tint);
+}
+button.flowNode.amber.active,
+button.flowNode.amber.active:hover:not(:disabled) {
+  border-color: var(--warn);
+  background: var(--sand);
+}
+.flowNodeIcon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--tint);
+  color: var(--accent);
+}
+.flowNode.indigo .flowNodeIcon { background: var(--harness-tint); color: var(--harness); }
+.flowNode.mint .flowNodeIcon { background: var(--ok-tint); color: var(--ok); }
+.flowNode.amber .flowNodeIcon { background: var(--sand); color: var(--warn); }
+.flowNodeText {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.flowNodeText b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flowNodeText small {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.38;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.flowDetailCard {
+  padding: 20px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--side-solid);
+}
+.flowDetailHead {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.flowDetailIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--tint);
+  color: var(--accent);
+}
+.flowDetailIcon.indigo { background: var(--harness-tint); color: var(--harness); }
+.flowDetailIcon.mint { background: var(--ok-tint); color: var(--ok); }
+.flowDetailIcon.amber { background: var(--sand); color: var(--warn); }
+.flowDetailHead h4 {
+  font-size: 16px;
+  font-weight: 640;
+}
+.flowDetailBlock b {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.flowDetailBlock p {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+.flowDetailTip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 0.5px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--sub);
+}
+.flowDetailTip svg {
+  color: var(--ok);
+  margin-top: 2px;
+}
+.flowNextLinks > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.flowNextLinks button {
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  background: var(--panel);
+  border: 0.5px solid var(--line);
+  color: var(--accent);
+}
+.flowDetailFoot {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--line);
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Doctor Diagnostics Modal */
+.doctorLoading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 42px 20px;
+  color: var(--muted);
+}
+.doctorModal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.doctorServer {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: var(--side-solid);
+  border: 0.5px solid var(--line);
+}
+.doctorServer > div {
+  flex: 1;
+  min-width: 0;
+}
+.doctorServer b { display: block; font-size: 13.5px; }
+.doctorCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+}
+.doctorCard {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--side-solid);
+  border: 0.5px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.doctorCardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.doctorMeta {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+}
+.doctorMeta > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.doctorMeta dt { color: var(--muted); }
+.doctorMeta dd { margin: 0; font-weight: 520; text-align: right; }
+.docStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 580;
+  padding: 2.5px 9px;
+  border-radius: 99px;
+}
+.docStatus svg { width: 13px; height: 13px; }
+.docStatus.ok { background: var(--ok-tint); color: var(--ok); }
+.docStatus.warn { background: var(--sand); color: var(--warn); }
+.docStatus.bad { background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--error); }
+.doctorQuota {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.doctorQuota.ok { background: var(--ok-tint); color: var(--ink); }
+.doctorQuota.blocked { background: var(--sand); color: var(--warn); }
+.doctorQuota b { display: block; font-size: 12px; }
+.doctorNote { font-size: 12px; color: var(--sub); line-height: 1.5; }
+.doctorPath {
+  font: 11px var(--mono);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doctorLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 540;
+}
+
+/* Changes & Worktree Rollback Modal */
+.changesRoot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.changesList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 56vh;
+  overflow: auto;
+}
+.changeCard {
+  border-radius: 13px;
+  background: var(--side-solid);
+  border: 0.5px solid var(--line);
+  padding: 11px 13px;
+}
+.changeCard.done { opacity: 0.72; }
+.changeRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.changeMeta {
+  flex: 1;
+  min-width: 180px;
+}
+.changeMeta b { display: block; font-size: 13px; }
+.changeDiffWrap {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--line);
+}
+.wtToggleRow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--ok-tint);
+  border: 0.5px solid color-mix(in srgb, var(--ok) 28%, transparent);
+}
+.wtToggleRow > div { flex: 1; }
+.wtToggleRow b { display: block; font-size: 13px; }
+.wtSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+/* GitHub Skill Installer, Diff Preview & Provenance */
+.ghUrlRow {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 8px;
+}
+.ghUrlRow input { flex: 1; margin: 0; }
+.ghPresets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.ghPresets button {
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  background: var(--soft);
+  border: 0.5px solid var(--line);
+  color: var(--sub);
+}
+.ghPreviewBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ghMetaBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--side-solid);
+  border: 0.5px solid var(--line);
+  flex-wrap: wrap;
+}
+.ghItemList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 36vh;
+  overflow: auto;
+}
+.ghItemRow {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--side-solid);
+  border: 0.5px solid var(--line);
+}
+.ghItemHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ghItemHead label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  cursor: pointer;
+  flex-wrap: wrap;
+}
+.ghStatus {
+  font-size: 11px;
+  padding: 1.5px 7px;
+  border-radius: 99px;
+  font-weight: 560;
+}
+.ghStatus.new { background: var(--ok-tint); color: var(--ok); }
+.ghStatus.updated { background: var(--sand); color: var(--warn); }
+.ghStatus.unchanged { background: var(--soft); color: var(--muted); }
+.ghDiff {
+  margin-top: 8px;
+  max-height: 220px;
+  overflow: auto;
+}
+.provTag {
+  font-size: 11px;
+  padding: 1.5px 7px;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--sub);
+}
+.skillProvBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.provLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.skillProvInline {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.freshContextCheck {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 6px;
+  margin: 0 !important;
+  font-size: 12.5px;
+  color: var(--sub);
+  cursor: pointer;
+}
+.freshContextCheck input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* Auto-Research Ledger & Clickable Citations */
+.citationChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  margin: 2px 4px 2px 0;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 560;
+  background: var(--tint);
+  color: var(--accent);
+  border: 0.5px solid color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.ledgerCard {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--side-solid);
+  border: 0.5px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ledgerHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Extras disclosure */
+.extras {
+  margin: 10px 0;
+  border: 0.5px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 13px;
+  background: var(--side-solid);
+}
+.extras summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--sub);
+  font-weight: 550;
+}
+.extras[open] summary {
+  margin-bottom: 10px;
+}
+
+/* Document modal segmented tabs */
+.docTabs {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--soft);
+  border: 0.5px solid var(--line);
+  margin-bottom: 12px;
+}
+.docTabs button {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 7.5px;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.docTabs button[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+.sharedPathBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--side-solid);
+  border: 0.5px solid var(--line);
+  margin: 8px 0 12px;
+  font: 12px var(--mono);
+  color: var(--sub);
+}
+.sharedPathBox span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Reduced transparency & reduced motion accessibility (Apple HIG) */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .deskRail {
+    background: var(--side-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .backdrop,
+  .welcomeStage::before,
+  .welcomeInner,
+  .appleOrb,
+  .dot.green {
+    animation: none !important;
+  }
+  button:not(:disabled):active {
+    transform: none !important;
+  }
+}
+@media (max-width: 1060px) {
+  .exampleGrid {
+    grid-template-columns: 1fr;
+  }
+}
