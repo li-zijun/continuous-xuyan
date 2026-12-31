@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Continuous 研序 · One-Click Installer (macOS / Linux)
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/li-zijun/continuous-yanxu/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/li-zijun/continuous-xuyan/main/install.sh | bash
 #   or inside a cloned repo: ./install.sh
 set -euo pipefail
 
-REPO_URL="${YANXU_REPO_URL:-https://github.com/li-zijun/continuous-yanxu.git}"
-INSTALL_DIR="${YANXU_HOME:-$HOME/.continuous-yanxu}"
+REPO_URL="${XUYAN_REPO_URL:-${YANXU_REPO_URL:-https://github.com/li-zijun/continuous-xuyan.git}}"
+INSTALL_DIR="${XUYAN_HOME:-${YANXU_HOME:-$HOME/.continuous-xuyan}}"
 BIN_DIR="$HOME/.local/bin"
 
 bold()  { printf "\033[1m%s\033[0m\n" "$*"; }
@@ -89,14 +89,14 @@ if [[ ! -f "$TARGET/web/dist/index.html" ]]; then
 fi
 ok "前端资源已就绪"
 
-# 5. Install CLI shortcut (~/.local/bin/continuous-yanxu)
+# 5. Install CLI shortcut (~/.local/bin/continuous-xuyan)
 mkdir -p "$BIN_DIR"
-cat > "$BIN_DIR/continuous-yanxu" <<EOF
+cat > "$BIN_DIR/continuous-xuyan" <<EOF
 #!/usr/bin/env bash
 exec "$TARGET/start.sh" "\$@"
 EOF
-chmod +x "$BIN_DIR/continuous-yanxu"
-ok "已安装命令行启动器：$BIN_DIR/continuous-yanxu"
+chmod +x "$BIN_DIR/continuous-xuyan"
+ok "已安装命令行启动器：$BIN_DIR/continuous-xuyan"
 
 # 6. Build & install native macOS App bundle when on macOS with Swift compiler
 if [[ "$(uname -s)" == "Darwin" ]]; then
@@ -109,7 +109,7 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
     codesign --verify --strict "$HOME/Applications/研序.app" >/dev/null 2>&1 || true
     ok "已安装桌面应用：$HOME/Applications/研序.app"
   else
-    warn "未检测到 Xcode Command Line Tools，已跳过桌面 App 编译（仍可直接运行 continuous-yanxu 在浏览器打开）。"
+    warn "未检测到 Xcode Command Line Tools，已跳过桌面 App 编译（仍可直接运行 continuous-xuyan 在浏览器打开）。"
     warn "如需原生 macOS 窗口，请运行 xcode-select --install 后重新执行 ./install.sh。"
   fi
 fi
@@ -145,5 +145,5 @@ bold "安装完成！"
 if [[ -d "$HOME/Applications/研序.app" ]]; then
   printf "  • 桌面启动：打开 \033[1m~/Applications/研序.app\033[0m（或执行 open \"\$HOME/Applications/研序.app\"）\n"
 fi
-printf "  • 终端启动：\033[1m%s\033[0m\n" "$BIN_DIR/continuous-yanxu"
+printf "  • 终端启动：\033[1m%s\033[0m\n" "$BIN_DIR/continuous-xuyan"
 printf "  • 隐私承诺：所有对话、设置与历史仅保留在本机，不上传任何第三方服务器。\n"

@@ -8,7 +8,7 @@ if [ -z "$VENV_DIR" ]; then
   if [ -d ".venv" ] || [ -w "." ]; then
     VENV_DIR=".venv"
   else
-    VENV_DIR="${AR_HOME:-$HOME/.continuous-yanxu}/.venv"
+    VENV_DIR="${AR_HOME:-$HOME/.continuous-xuyan}/.venv"
   fi
 fi
 

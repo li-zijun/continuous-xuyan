@@ -3,7 +3,7 @@
 原生 Swift (`WKWebView`) 桌面启动器，支持两种打包模式：
 
 - **本机开发/安装模式（`./build.sh`）**：绑定本机仓库目录，轻量快速编译并本地签名。
-- **独立便携发行模式（`./build.sh --portable` / `./make-dmg.sh`）**：将纯代码与预构建前端打入 `Contents/Resources/workbench/`，不包含任何本机路径或个人数据；首次双击自动在 `~/Library/Application Support/ContinuousYanxu/` 初始化数据与独立 Python 虚拟环境。
+- **独立便携发行模式（`./build.sh --portable` / `./make-dmg.sh`）**：将纯代码与预构建前端打入 `Contents/Resources/workbench/`，不包含任何本机路径或个人数据；首次双击自动在 `~/Library/Application Support/ContinuousXuyan/` 初始化数据与独立 Python 虚拟环境。
 
 ## 运行机制
 

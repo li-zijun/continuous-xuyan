@@ -29,7 +29,7 @@ def _run_git(cwd: Path, *args: str, timeout: int = 20) -> tuple[int, str, str]:
             "-c",
             "commit.gpgSign=false",
             "-c",
-            "user.name=Continuous Yanxu",
+            "user.name=Continuous Xuyan",
             "-c",
             "user.email=local@localhost",
             *args,

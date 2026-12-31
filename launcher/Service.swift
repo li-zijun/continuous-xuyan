@@ -53,7 +53,7 @@ final class WorkbenchService {
         root = URL(fileURLWithPath: configured, isDirectory: true)
       } else {
         root = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
-          .appendingPathComponent(".continuous-yanxu", isDirectory: true)
+          .appendingPathComponent(".continuous-xuyan", isDirectory: true)
       }
       isBundled = false
     }
@@ -184,7 +184,7 @@ final class WorkbenchService {
     }
     if isBundled {
       let appSupport = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
-        .appendingPathComponent("Library/Application Support/ContinuousYanxu", isDirectory: true)
+        .appendingPathComponent("Library/Application Support/ContinuousXuyan", isDirectory: true)
       try? FileManager.default.createDirectory(at: appSupport, withIntermediateDirectories: true)
       env["AR_HOME"] = appSupport.path
       env["AR_VENV"] = appSupport.appendingPathComponent(".venv").path

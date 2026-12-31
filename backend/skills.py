@@ -422,7 +422,7 @@ class Catalog:
         base_online = self.home / "skills_online"
         base_pack = ROOT / "skills_pack"
         headers = {
-            "User-Agent": "Continuous-Yanxu-Skill-Sync/3.0",
+            "User-Agent": "Continuous-Xuyan-Skill-Sync/1.0",
             "Accept": "application/vnd.github.raw",
         }
 
@@ -543,11 +543,11 @@ class Catalog:
         spec = parse_github_url(raw_url)
         owner, repo, ref, sub = spec["owner"], spec["repo"], spec["ref"], spec["path"]
         api_headers = {
-            "User-Agent": "Continuous-Yanxu-Skill-Installer/3.0",
+            "User-Agent": "Continuous-Xuyan-Skill-Installer/1.0",
             "Accept": "application/vnd.github+json",
         }
         raw_headers = {
-            "User-Agent": "Continuous-Yanxu-Skill-Installer/3.0",
+            "User-Agent": "Continuous-Xuyan-Skill-Installer/1.0",
             "Accept": "application/vnd.github.raw",
         }
 

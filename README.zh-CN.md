@@ -49,23 +49,23 @@
 
 ### 方式一：单行命令安装（推荐 · macOS & Linux）
 
-仅需本机已有 **Python 3.11+**（无需安装 Node.js）。在 macOS 上会自动编译并签名 **`~/Applications/研序.app`**，同时安装命令行快捷入口 `continuous-yanxu`，并自动扫描本机已安装的 Codex / Antigravity / Claude Code 客户端。
+仅需本机已有 **Python 3.11+**（无需安装 Node.js）。在 macOS 上会自动编译并签名 **`~/Applications/研序.app`**，同时安装命令行快捷入口 `continuous-xuyan`，并自动扫描本机已安装的 Codex / Antigravity / Claude Code 客户端。
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/li-zijun/continuous-yanxu/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/li-zijun/continuous-xuyan/main/install.sh | bash
 ```
 
 或者先克隆仓库后一键安装：
 
 ```bash
-git clone https://github.com/li-zijun/continuous-yanxu.git
-cd continuous-yanxu
+git clone https://github.com/li-zijun/continuous-xuyan.git
+cd continuous-xuyan
 ./install.sh
 ```
 
 ### 方式二：下载 macOS `.dmg` 安装包
 
-前往 [**Releases**](../../releases) 下载 `Continuous-Yanxu-1.0.0-macOS-arm64.dmg`，将 **`Continuous 研序.app`** 拖进「应用程序」文件夹即可双击使用。
+前往 [**Releases**](../../releases) 下载 `Continuous-Xuyan-1.0.0-macOS-arm64.dmg`，将 **`Continuous 研序.app`** 拖进「应用程序」文件夹即可双击使用。
 
 ### 方式三：免编译直接启动浏览器版
 

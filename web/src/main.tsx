@@ -179,7 +179,7 @@ async function api(action, body = {} as any, retry = true): Promise<any> {
     let url = URL.createObjectURL(await res.blob());
     let a = document.createElement("a");
     a.href = url;
-    a.download = "yanxu-" + (activePid || "export") + ".zip";
+    a.download = "xuyan-" + (activePid || "export") + ".zip";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
     return;

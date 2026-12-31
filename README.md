@@ -91,23 +91,23 @@ If you work with multiple AI coding CLIs — **Codex**, **Antigravity**, and **C
 
 ### Option 1 — One-Command Install (macOS & Linux)
 
-Requires **Python 3.11+**. Node.js is *not* required (prebuilt UI bundle included). On macOS, it automatically builds & signs **`~/Applications/研序.app`** and installs the `continuous-yanxu` CLI shortcut.
+Requires **Python 3.11+**. Node.js is *not* required (prebuilt UI bundle included). On macOS, it automatically builds & signs **`~/Applications/研序.app`** and installs the `continuous-xuyan` CLI shortcut.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/li-zijun/continuous-yanxu/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/li-zijun/continuous-xuyan/main/install.sh | bash
 ```
 
 Or clone and run locally:
 
 ```bash
-git clone https://github.com/li-zijun/continuous-yanxu.git
-cd continuous-yanxu
+git clone https://github.com/li-zijun/continuous-xuyan.git
+cd continuous-xuyan
 ./install.sh
 ```
 
 ### Option 2 — macOS `.dmg` App Package
 
-Download `Continuous-Yanxu-1.0.0-macOS-arm64.dmg` from [**Releases**](../../releases), drag **`Continuous 研序.app`** into **Applications**, and double-click to launch.
+Download `Continuous-Xuyan-1.0.0-macOS-arm64.dmg` from [**Releases**](../../releases), drag **`Continuous 研序.app`** into **Applications**, and double-click to launch.
 
 *(Want to build the `.dmg` yourself? Run `bash launcher/make-dmg.sh`.)*
 

@@ -15,13 +15,13 @@ if grep -q "/Users/" "$APP_PATH/Contents/Info.plist"; then
   exit 1
 fi
 
-STAGE="$(mktemp -d "${TMPDIR:-/tmp}/yanxu-dmg.XXXXXXXX")"
+STAGE="$(mktemp -d "${TMPDIR:-/tmp}/xuyan-dmg.XXXXXXXX")"
 trap 'rm -rf -- "$STAGE"' EXIT
 
 ditto --norsrc --noextattr "$APP_PATH" "$STAGE/Continuous 研序.app"
 ln -s /Applications "$STAGE/Applications"
 
-DMG_PATH="$OUT_DIR/Continuous-Yanxu-${VERSION}-macOS-$(uname -m).dmg"
+DMG_PATH="$OUT_DIR/Continuous-Xuyan-${VERSION}-macOS-$(uname -m).dmg"
 rm -f "$DMG_PATH"
 hdiutil create \
   -volname "Continuous 研序" \
