@@ -156,6 +156,10 @@ class Cases(unittest.IsolatedAsyncioTestCase):
             1,
         )
 
+    @unittest.skipUnless(
+        (Path(__file__).resolve().parents[1] / "bin" / "python-wasi" / "python.wasm").exists(),
+        "Optional WASI Python runtime not installed in bin/python-wasi/",
+    )
     async def test_wasi_is_read_only(self):
         with tempfile.TemporaryDirectory() as d:
             f = Path(d)
