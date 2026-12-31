@@ -1,0 +1,26 @@
+name: Request a New AI CLI Adapter
+description: Suggest adding native support for another local AI CLI (e.g., Gemini CLI, OpenCode, Aider, Cursor CLI)
+labels: ["enhancement", "cli-adapter"]
+body:
+  - type: input
+    id: cli-name
+    attributes:
+      label: CLI Name & Official Repo/Docs URL
+      placeholder: "e.g., Gemini CLI — https://github.com/google-gemini/gemini-cli"
+    validations:
+      required: true
+  - type: textarea
+    id: capabilities
+    attributes:
+      label: Key CLI Capabilities (if known)
+      description: Does it support JSON streaming, `--resume` session IDs, effort flags, or local history files?
+      placeholder: |
+        - Streaming command:
+        - Session resume flag:
+        - Local history path:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: How would you use it alongside Codex / Antigravity / Claude Code?
+    validations:
+      required: true

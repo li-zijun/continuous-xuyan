@@ -1,0 +1,40 @@
+name: Bug Report
+description: Report a bug, UI glitch, or safety guardrail issue
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the issue clearly. Do NOT paste personal credentials or private chat secrets.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Continuous 研序
+        2. Click ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Operating System
+      options:
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Linux
+    validations:
+      required: true
+  - type: checkboxes
+    id: clis
+    attributes:
+      label: AI CLIs involved
+      options:
+        - label: Codex CLI
+        - label: Antigravity CLI (agy)
+        - label: Claude Code CLI
+        - label: Offline / UI only

@@ -1,0 +1,16 @@
+name: Feature Request
+description: Propose a new capability, UX improvement, or workflow enhancement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or friction you're hitting
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true

@@ -10,20 +10,22 @@
 Continue real native CLI conversations in place, send context between existing chats without starting over, compare models fairly side-by-side, and keep every file edit reversible.
 
 <p>
+  <a href="https://li-zijun.github.io/continuous-xuyan/"><strong>🌐 Website</strong></a> ·
   <a href="README.zh-CN.md"><strong>简体中文</strong></a> ·
   <a href="#-quick-install">Quick Install</a> ·
   <a href="#-why-continuous-研序">Features</a> ·
   <a href="#-supported-ai-clis">Supported CLIs</a> ·
-  <a href="#-safety--privacy">Safety</a> ·
-  <a href="#-architecture">Architecture</a>
+  <a href="#-roadmap">Roadmap</a> ·
+  <a href="https://github.com/li-zijun/continuous-xuyan/discussions">Discussions</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/License-MIT-0071e3.svg?style=flat-square" alt="License: MIT" />
-  <img src="https://img.shields.io/badge/Platform-macOS%2013%2B%20%7C%20Linux-1d1d1f.svg?style=flat-square" alt="Platform" />
+  <a href="https://github.com/li-zijun/continuous-xuyan/actions/workflows/ci.yml"><img src="https://github.com/li-zijun/continuous-xuyan/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/li-zijun/continuous-xuyan/releases"><img src="https://img.shields.io/github/v/release/li-zijun/continuous-xuyan?style=flat-square&color=0071e3" alt="Latest Release" /></a>
+  <a href="https://github.com/li-zijun/continuous-xuyan/stargazers"><img src="https://img.shields.io/github/stars/li-zijun/continuous-xuyan?style=flat-square&color=f59e0b" alt="GitHub Stars" /></a>
+  <img src="https://img.shields.io/badge/License-MIT-1d1d1f.svg?style=flat-square" alt="License: MIT" />
   <img src="https://img.shields.io/badge/CLIs-Codex%20%C2%B7%20Antigravity%20%C2%B7%20Claude%20Code-5856d6.svg?style=flat-square" alt="Supported CLIs" />
-  <img src="https://img.shields.io/badge/i18n-10%20Languages-1f9d55.svg?style=flat-square" alt="10 Languages" />
-  <img src="https://img.shields.io/badge/Privacy-100%25%20Local--First-0a84ff.svg?style=flat-square" alt="Local-First" />
+  <img src="https://img.shields.io/badge/Privacy-100%25%20Local--First-1f9d55.svg?style=flat-square" alt="Local-First" />
 </p>
 
 <br/>
@@ -47,6 +49,16 @@ If you work with multiple AI coding CLIs — **Codex**, **Antigravity**, and **C
 - **Skills, Harness & GitHub URL Installer** — Paste any `github.com` skill/Harness URL to scan `SKILL.md`, inspect unified diffs, provenance, version, and license *before* installing. Built-in 5-phase **Harness** loop (`Plan → Work → Review → Sync → Release`).
 - **Safety First, Always Reversible** — Three-tier permissions (`Read-only` / `Confirm edits` / `Auto-apply`), fail-closed session recovery (never silently starts a blank thread if resume fails), conflict-checked Git Worktree isolation for multi-agent repos, and 1-click rollback snapshots.
 - **Built-in Auto-Research Pipeline** — 7-stage reproducible workflow (`Literature → Ideas → Plan Freeze → Experiment Ratchet → Evidence Audit → Writing → Final Review`) with isolated WASI evaluation, run ledger, and clickable citation traceability.
+
+### Terminal Tabs vs. Continuous 研序
+
+| Daily Friction | Separate Terminal Tabs | Continuous · 研序 |
+| :--- | :--- | :--- |
+| Resuming Codex / Claude history | Switch apps, hunt thread IDs | **Unified History** — click to resume natively in place |
+| Sharing Chat A context with existing Chat B | Manual copy-paste or start over | **A → Existing B** — inject selected snippets without losing B's memory |
+| Comparing 2–4 models fairly | Re-type prompts, hidden effort bias | **Auto Send-to-All** + live reasoning effort alignment |
+| Two agents editing one Git repo | Race conditions & silent overwrites | **Per-pane Git Worktrees** + hash-checked merge & 1-click rollback |
+| Privacy & account credentials | Varies across third-party wrappers | **127.0.0.1 only**, delegates to official CLIs, zero telemetry |
 
 ---
 
@@ -196,11 +208,34 @@ bash launcher/make-dmg.sh
 
 ---
 
+## 🗺️ Roadmap
+
+Want support for another local CLI or workflow? [Open a CLI Adapter Request](https://github.com/li-zijun/continuous-xuyan/issues/new?template=cli_adapter_request.yml) or join [GitHub Discussions](https://github.com/li-zijun/continuous-xuyan/discussions):
+
+- [x] Native macOS `.app` & portable drag-to-Applications `.dmg`
+- [x] Direct native resume + A → existing B context injection across Codex, Antigravity & Claude Code
+- [x] 10-language cultural typography & GitHub URL Skill/Harness installer
+- [ ] Homebrew Cask (`brew install --cask continuous-xuyan`)
+- [ ] Additional local CLI adapters (Gemini CLI, OpenCode, Aider) — *contributions welcome!*
+- [ ] Shareable privacy-scrubbed A/B comparison card export (PNG/Markdown)
+- [ ] Windows native launcher wrapper
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) for guidelines.
+
+## ⭐ Star History
+
+<a href="https://star-history.com/#li-zijun/continuous-xuyan&Date">
+  <img src="https://api.star-history.com/svg?repos=li-zijun/continuous-xuyan&type=Date" alt="Star History Chart" width="100%" />
+</a>
+
+---
+
 ## 📄 License
 
 Released under the [MIT License](LICENSE).
 
 <div align="center">
   <br/>
+  <sub>If Continuous 研序 saves you from copy-pasting between AI CLIs, consider giving it a ⭐ on GitHub!</sub><br/>
   <sub><b>Continuous · 研序</b> — 「研思有径，序以成章」 · <i>Continuous is created by Continuous</i></sub>
 </div>

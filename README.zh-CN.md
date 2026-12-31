@@ -10,19 +10,22 @@
 点开历史对话即在原会话继续，无需强迫新建；跨助手上下文可直达任意已有对话；多模型严谨对比、Git Worktree 防覆盖与一键回滚，全流程留在你自己的电脑里。
 
 <p>
+  <a href="https://li-zijun.github.io/continuous-xuyan/"><strong>🌐 产品官网</strong></a> ·
   <a href="README.md"><strong>English</strong></a> ·
   <a href="#-一键安装">一键安装</a> ·
   <a href="#-核心特性">核心特性</a> ·
   <a href="#-支持的本机-ai-客户端">支持的客户端</a> ·
-  <a href="#-安全与隐私保护">安全与隐私</a>
+  <a href="#-安全与隐私保护">安全与隐私</a> ·
+  <a href="https://github.com/li-zijun/continuous-xuyan/discussions">社区讨论</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/License-MIT-0071e3.svg?style=flat-square" alt="License: MIT" />
-  <img src="https://img.shields.io/badge/支持平台-macOS%2013%2B%20%7C%20Linux-1d1d1f.svg?style=flat-square" alt="Platform" />
+  <a href="https://github.com/li-zijun/continuous-xuyan/actions/workflows/ci.yml"><img src="https://github.com/li-zijun/continuous-xuyan/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/li-zijun/continuous-xuyan/releases"><img src="https://img.shields.io/github/v/release/li-zijun/continuous-xuyan?style=flat-square&color=0071e3" alt="Latest Release" /></a>
+  <a href="https://github.com/li-zijun/continuous-xuyan/stargazers"><img src="https://img.shields.io/github/stars/li-zijun/continuous-xuyan?style=flat-square&color=f59e0b" alt="GitHub Stars" /></a>
+  <img src="https://img.shields.io/badge/License-MIT-1d1d1f.svg?style=flat-square" alt="License: MIT" />
   <img src="https://img.shields.io/badge/官方直连-Codex%20%C2%B7%20Antigravity%20%C2%B7%20Claude%20Code-5856d6.svg?style=flat-square" alt="Supported CLIs" />
-  <img src="https://img.shields.io/badge/多语言-10%20种语言与文化排版-1f9d55.svg?style=flat-square" alt="10 Languages" />
-  <img src="https://img.shields.io/badge/隐私-100%25%20纯本机运行-0a84ff.svg?style=flat-square" alt="Local-First" />
+  <img src="https://img.shields.io/badge/隐私-100%25%20纯本机运行-1f9d55.svg?style=flat-square" alt="Local-First" />
 </p>
 
 <br/>
@@ -95,6 +98,10 @@ cd continuous-xuyan
 
 ---
 
+## 🤝 参与贡献与路线图
+
+希望接入 Gemini CLI、OpenCode、Aider 或其他本机 AI CLI？欢迎提交 [新 CLI 适配申请](https://github.com/li-zijun/continuous-xuyan/issues/new?template=cli_adapter_request.yml) 或阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [SECURITY.md](SECURITY.md)。
+
 ## 📄 开源协议
 
-本项目基于 [MIT License](LICENSE) 开源。
+本项目基于 [MIT License](LICENSE) 开源。如果它帮你省去了在多个 AI 终端之间反复复制粘贴的时间，欢迎点一颗 ⭐ 支持！

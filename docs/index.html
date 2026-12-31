@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Continuous · 研序 — Local-First AI Workbench for Codex, Antigravity &amp; Claude Code</title>
+  <meta name="description" content="One calm, 100% local-first desktop workbench for Codex, Antigravity, and Claude Code. Continue real native CLI chats in place, inject A → existing B, compare models fairly, and keep every file edit reversible." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://li-zijun.github.io/continuous-xuyan/" />
+  <meta property="og:title" content="Continuous · 研序 — Local Workbench for Codex, Antigravity &amp; Claude Code" />
+  <meta property="og:description" content="Continue native CLI chats in place, inject context into existing chats, compare reasoning tiers fairly, and isolate repos with Git Worktrees — 100% local-first." />
+  <meta property="og:image" content="https://li-zijun.github.io/continuous-xuyan/assets/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Continuous · 研序 — Local AI CLI Workbench" />
+  <meta name="twitter:description" content="Codex + Antigravity + Claude Code in one Apple-crafted local workbench. Direct native resume, A→B context injection, fair comparison &amp; 1-click rollback." />
+  <meta name="twitter:image" content="https://li-zijun.github.io/continuous-xuyan/assets/og-card.png" />
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --bg-elev: rgba(255, 255, 255, 0.045);
+      --bg-card: rgba(22, 26, 36, 0.72);
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f3f5fa;
+      --muted: #9aa4b8;
+      --accent: #0a84ff;
+      --accent-2: #5e5ce6;
+      --mint: #30d158;
+      --shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+      --radius: 20px;
+    }
+    [data-theme="light"] {
+      --bg: #f6f7fb;
+      --bg-elev: rgba(255, 255, 255, 0.8);
+      --bg-card: rgba(255, 255, 255, 0.88);
+      --border: rgba(18, 24, 38, 0.1);
+      --text: #14171f;
+      --muted: #5a6477;
+      --accent: #0071e3;
+      --accent-2: #5856d6;
+      --mint: #1f9d55;
+      --shadow: 0 24px 64px rgba(15, 23, 42, 0.12);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .aurora {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      background:
+        radial-gradient(680px 420px at 16% 12%, rgba(10, 132, 255, 0.18), transparent 70%),
+        radial-gradient(620px 440px at 84% 18%, rgba(94, 92, 230, 0.18), transparent 72%),
+        radial-gradient(540px 360px at 50% 82%, rgba(48, 209, 88, 0.09), transparent 70%);
+      animation: drift 22s ease-in-out infinite alternate;
+    }
+    @keyframes drift {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(0, -18px, 0) scale(1.04); }
+    }
+    @media (prefers-reduced-motion: reduce) { .aurora { animation: none; } }
+
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      background: color-mix(in srgb, var(--bg) 78%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 650;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+    }
+    .brand img { width: 32px; height: 32px; border-radius: 9px; }
+    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color .18s ease;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      transition: transform .16s ease, background .16s ease, border-color .16s ease;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 10px 28px rgba(10, 132, 255, 0.32);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-icon { width: 38px; height: 38px; padding: 0; font-size: 16px; }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 42px;
+      text-align: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 550;
+      color: color-mix(in srgb, var(--accent) 82%, var(--text));
+      background: color-mix(in srgb, var(--accent) 13%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+      margin-bottom: 22px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px var(--mint); }
+    .hero h1 {
+      margin: 0 auto 14px;
+      max-width: 860px;
+      font-size: clamp(36px, 5.4vw, 62px);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      font-weight: 750;
+    }
+    .hero h1 span {
+      background: linear-gradient(125deg, #64b5ff 0%, #9a96ff 55%, #5eead4 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    [data-theme="light"] .hero h1 span {
+      background: linear-gradient(125deg, #0071e3 0%, #5856d6 60%, #0f9d58 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+    .motto-box {
+      margin: 10px auto 18px;
+      min-height: 36px;
+      font-size: 18px;
+      color: color-mix(in srgb, var(--accent) 70%, var(--text));
+      letter-spacing: 0.04em;
+    }
+    .hero p.lead {
+      margin: 0 auto 28px;
+      max-width: 680px;
+      font-size: 18px;
+      color: var(--muted);
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .install-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 100%;
+      padding: 10px 14px 10px 18px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      color: var(--text);
+      overflow-x: auto;
+    }
+    .install-bar code { white-space: nowrap; }
+    .copy-btn {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Showcase Frame */
+    .showcase {
+      margin: 40px auto 18px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tab {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .16s ease;
+    }
+    .tab.active, .tab:hover {
+      color: var(--text);
+      border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+    }
+    .frame {
+      position: relative;
+      border-radius: 22px;
+      padding: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .frame img {
+      display: block;
+      width: 100%;
+      border-radius: 14px;
+    }
+    .caption {
+      margin-top: 12px;
+      font-size: 13.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Sections */
+    section { padding: 56px 0; }
+    .sec-head { text-align: center; max-width: 700px; margin: 0 auto 36px; }
+    .sec-head h2 {
+      margin: 0 0 10px;
+      font-size: clamp(26px, 3.4vw, 38px);
+      letter-spacing: -0.025em;
+    }
+    .sec-head p { margin: 0; color: var(--muted); font-size: 16px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      padding: 24px;
+      border-radius: var(--radius);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      transition: transform .18s ease, border-color .18s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+    .card .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 650;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 15%, transparent);
+      color: color-mix(in srgb, var(--accent) 88%, var(--text));
+      margin-bottom: 12px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 18px; letter-spacing: -0.01em; }
+    .card p { margin: 0; font-size: 14.5px; color: var(--muted); }
+
+    /* Comparison table */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+    th, td { padding: 15px 18px; text-align: left; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    th { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .yes { color: var(--mint); font-weight: 650; }
+    .no { color: var(--muted); }
+
+    /* Cultural strip */
+    .lang-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .lang-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--muted);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      border-color: var(--accent);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    footer {
+      padding: 40px 0 56px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    footer a { color: var(--text); text-decoration: none; font-weight: 550; }
+    footer a:hover { color: var(--accent); }
+
+    @media (max-width: 720px) {
+      .nav-links { display: none; }
+      .hero { padding-top: 44px; }
+      .install-bar { font-size: 11.5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"></div>
+
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#">
+        <img src="assets/logo.png" alt="Continuous 研序" />
+        <span>Continuous · 研序</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#compare">Why Switch</a>
+        <a href="#clis">Supported CLIs</a>
+        <a href="#install">Install</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn btn-icon" id="themeBtn" aria-label="Toggle Light/Dark Theme" title="Toggle Theme">☀️</button>
+        <a class="btn btn-primary" href="https://github.com/li-zijun/continuous-xuyan" target="_blank" rel="noopener">★ Star on GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="pill"><span class="dot"></span> 100% Local-First · MIT Open Source · Zero Telemetry</div>
+      <h1>One calm workbench for<br/><span>Codex, Antigravity &amp; Claude Code</span></h1>
+      <div class="motto-box" id="mottoDisplay" style="font-family:'Songti SC',Georgia,serif;">「研思有径，序以成章」 · Continuous is created by Continuous</div>
+      <div class="lang-pills" id="langPills" aria-label="Preview 10-language cultural typography"></div>
+      <p class="lead">
+        Continue real native CLI conversations in place, inject snippets from Chat A straight into existing Chat B, compare reasoning tiers fairly side by side, and keep every file edit reversible with Git Worktrees.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/li-zijun/continuous-xuyan/releases/download/v1.0.0/Continuous-Xuyan-1.0.0-macOS-arm64.dmg">Download macOS .dmg (Apple Silicon)</a>
+        <a class="btn" href="https://github.com/li-zijun/continuous-xuyan" target="_blank" rel="noopener">View Source on GitHub</a>
+      </div>
+      <div class="install-bar">
+        <code id="installCmd">curl -fsSL https://raw.githubusercontent.com/li-zijun/continuous-xuyan/main/install.sh | bash</code>
+        <button class="copy-btn" id="copyBtn" type="button">Copy</button>
+      </div>
+
+      <div class="showcase">
+        <div class="tabs" id="shotTabs">
+          <button class="tab active" data-src="assets/showcase.gif" data-cap="Animated Tour — Dark + Harness, Dual-Pane Fair Compare, 12-Node FlowMap, Light Mode &amp; Cultural Typography">▶ Live Tour</button>
+          <button class="tab" data-src="assets/hero-dark.png" data-cap="Dark Mode + Harness Engineering — Glass composer &amp; 5-phase Plan → Work → Review → Sync → Release bar">Dark + Harness</button>
+          <button class="tab" data-src="assets/compare.png" data-cap="Dual-Pane Fair Compare — Auto Send-to-All, live reasoning effort mismatch alert &amp; 1-click alignment">Fair Compare</button>
+          <button class="tab" data-src="assets/flowmap.png" data-cap="Interactive 12-Node Workflow Map — Hover any node for plain-language guidance and safety tips">Workflow Map</button>
+          <button class="tab" data-src="assets/hero-light.png" data-cap="Light Mode — Crisp macOS Sequoia frosted glass aesthetic">Light Mode</button>
+          <button class="tab" data-src="assets/hero-zh.png" data-cap="简体中文 · Songti Editorial Typography — 「研思有径，序以成章」">简体中文</button>
+          <button class="tab" data-src="assets/hero-ja.png" data-cap="日本語 · Mincho Typography — Full 10-language localization">日本語</button>
+        </div>
+        <div class="frame">
+          <img id="shotImg" src="assets/showcase.gif" alt="Continuous 研序 Showcase" />
+        </div>
+        <p class="caption" id="shotCap">Animated Tour — Dark + Harness, Dual-Pane Fair Compare, 12-Node FlowMap, Light Mode &amp; Cultural Typography</p>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="sec-head">
+        <h2>Built for how developers actually use multiple AI CLIs</h2>
+        <p>No API key scraping, no cloud proxy, no forced new chats. Your official CLI accounts stay yours.</p>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <span class="tag">Native Resume</span>
+          <h3>Open history &amp; keep chatting in place</h3>
+          <p>Click any local Codex (<code>thread/resume</code>), Claude Code (<code>--resume</code>), or Antigravity conversation to continue in the exact original session — zero duplicate threads.</p>
+        </article>
+        <article class="card">
+          <span class="tag">A → Existing B</span>
+          <h3>Cross-chat context injection</h3>
+          <p>Select key messages from Chat A and send them straight into an <em>existing</em> Chat B across Codex, Claude Code, Antigravity, or Continuous while keeping B's memory intact.</p>
+        </article>
+        <article class="card">
+          <span class="tag">Fair Compare</span>
+          <h3>Eliminate silent effort bias</h3>
+          <p>Dual &amp; quad panes default to identical phrasing (Send to All), flag mismatched reasoning tiers (e.g. Codex Low vs. Antigravity High), and align effort in one click.</p>
+        </article>
+        <article class="card">
+          <span class="tag">Git Worktree Safety</span>
+          <h3>Multi-agent without file collisions</h3>
+          <p>Single-pane tasks see live uncommitted edits; multi-pane collaboration auto-isolates each agent on its own Git Worktree branch with hash-checked merge &amp; 1-click rollback.</p>
+        </article>
+        <article class="card">
+          <span class="tag">Skills &amp; Harness</span>
+          <h3>Install from any GitHub URL</h3>
+          <p>Paste any <code>github.com</code> Skill or Harness link to audit unified diffs, version, and license before installing. Built-in 5-phase Harness engineering bar with read-only Review guard.</p>
+        </article>
+        <article class="card">
+          <span class="tag">Auto-Research</span>
+          <h3>7-stage reproducible workflow</h3>
+          <p>Literature → Ideas → Frozen Plan → Sandboxed Experiment Ratchet → Evidence Audit → Writing → Final Review with full run ledgers and clickable number traceability.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="compare">
+      <div class="sec-head">
+        <h2>Juggling Terminal Tabs vs. Continuous 研序</h2>
+        <p>Keep the power of official CLIs while gaining visual clarity, fair comparison, and safety rails.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Workflow</th>
+              <th>Separate Terminal Tabs</th>
+              <th>Continuous · 研序</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Continue Codex / Claude Code history</td>
+              <td class="no">Switch apps, hunt thread IDs</td>
+              <td class="yes">✓ Unified History — click to resume natively in place</td>
+            </tr>
+            <tr>
+              <td>Share Chat A findings with existing Chat B</td>
+              <td class="no">Manual copy-paste or lose context</td>
+              <td class="yes">✓ Select snippets → inject directly into existing Chat B</td>
+            </tr>
+            <tr>
+              <td>Compare 2–4 models on the same prompt</td>
+              <td class="no">Re-type prompts, unequal reasoning tiers</td>
+              <td class="yes">✓ Auto Send-to-All + live effort-mismatch alert &amp; align</td>
+            </tr>
+            <tr>
+              <td>Two agents editing the same Git repo</td>
+              <td class="no">Silent race conditions &amp; overwrites</td>
+              <td class="yes">✓ Per-pane Git Worktrees + conflict-checked merge &amp; rollback</td>
+            </tr>
+            <tr>
+              <td>Privacy &amp; credentials</td>
+              <td class="no">Varies by wrapper / third-party UI</td>
+              <td class="yes">✓ 127.0.0.1 only, zero credential scraping, zero telemetry</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="clis">
+      <div class="sec-head">
+        <h2>Auto-detects the official CLIs you already use</h2>
+        <p>Install any 1, 2, or all 3 — click "Local Connected" anytime for Doctor diagnostics and quota status.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Assistant</th>
+              <th>Official Protocol</th>
+              <th>Direct Resume</th>
+              <th>Reasoning Effort</th>
+              <th>Local History</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Codex</strong> (OpenAI)</td>
+              <td><code>codex app-server</code></td>
+              <td class="yes">✓ thread/resume &amp; fork</td>
+              <td>7 tiers (Low → Persistent)</td>
+              <td class="yes">✓ Read-only</td>
+            </tr>
+            <tr>
+              <td><strong>Antigravity</strong> (Google)</td>
+              <td><code>agy acp</code></td>
+              <td class="yes">✓ session/load &amp; context</td>
+              <td>Dynamic per model</td>
+              <td class="yes">✓ Read-only</td>
+            </tr>
+            <tr>
+              <td><strong>Claude Code</strong> (Anthropic)</td>
+              <td><code>claude --output-format stream-json</code></td>
+              <td class="yes">✓ --resume</td>
+              <td>5 tiers (Low → Max)</td>
+              <td class="yes">✓ ~/.claude/projects</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="install" style="text-align:center;">
+      <div class="sec-head">
+        <h2>Ready in 30 seconds</h2>
+        <p>Requires Python 3.11+ (Node.js optional — prebuilt UI included). Works on macOS 13+ and Linux.</p>
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/li-zijun/continuous-xuyan/releases/download/v1.0.0/Continuous-Xuyan-1.0.0-macOS-arm64.dmg">Download macOS .dmg</a>
+        <a class="btn" href="https://github.com/li-zijun/continuous-xuyan/blob/main/README.zh-CN.md" target="_blank" rel="noopener">阅读简体中文文档</a>
+        <a class="btn" href="https://github.com/li-zijun/continuous-xuyan/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute an Adapter</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p><strong>Continuous · 研序</strong> — 「研思有径，序以成章」 · <em>Continuous is created by Continuous</em></p>
+      <p>
+        MIT License ·
+        <a href="https://github.com/li-zijun/continuous-xuyan">GitHub</a> ·
+        <a href="https://github.com/li-zijun/continuous-xuyan/releases">Releases</a> ·
+        <a href="https://github.com/li-zijun/continuous-xuyan/discussions">Discussions</a> ·
+        <a href="https://github.com/li-zijun/continuous-xuyan/blob/main/SECURITY.md">Security</a>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const root = document.documentElement;
+    const themeBtn = document.getElementById("themeBtn");
+    themeBtn.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      themeBtn.textContent = next === "dark" ? "☀️" : "🌙";
+    });
+
+    const copyBtn = document.getElementById("copyBtn");
+    const installCmd = document.getElementById("installCmd").textContent;
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(installCmd);
+        copyBtn.textContent = "Copied ✓";
+        setTimeout(() => (copyBtn.textContent = "Copy"), 1800);
+      } catch {
+        copyBtn.textContent = "Select & Copy";
+      }
+    });
+
+    const shotImg = document.getElementById("shotImg");
+    const shotCap = document.getElementById("shotCap");
+    document.querySelectorAll("#shotTabs .tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#shotTabs .tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        shotImg.src = btn.dataset.src;
+        shotCap.textContent = btn.dataset.cap;
+      });
+    });
+
+    const cultures = [
+      { code: "简中", text: "「研思有径，序以成章」 · Continuous is created by Continuous", font: "'Songti SC','STSong',serif", style: "normal" },
+      { code: "繁中", text: "「研思有徑，序以成章」 · Continuous is created by Continuous", font: "'Songti TC','PMingLiU',serif", style: "normal" },
+      { code: "EN", text: "Continuous is created by Continuous", font: "'New York',Georgia,serif", style: "italic" },
+      { code: "日本語", text: "「Continuous is created by Continuous」", font: "'Hiragino Mincho ProN',serif", style: "normal" },
+      { code: "한국어", text: "『Continuous is created by Continuous』", font: "'AppleMyungjo',serif", style: "normal" },
+      { code: "FR", text: "« Continuous is created by Continuous »", font: "'Didot',Georgia,serif", style: "italic" },
+      { code: "DE", text: "„Continuous is created by Continuous“", font: "'Helvetica Neue',sans-serif", style: "normal" },
+      { code: "ES", text: "«Continuous is created by Continuous»", font: "'Palatino',Georgia,serif", style: "italic" },
+      { code: "PT", text: "«Continuous is created by Continuous»", font: "'Georgia',serif", style: "italic" },
+      { code: "RU", text: "«Continuous is created by Continuous»", font: "'PT Serif',Georgia,serif", style: "normal" }
+    ];
+    const mottoDisplay = document.getElementById("mottoDisplay");
+    const langPills = document.getElementById("langPills");
+    cultures.forEach((c, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "lang-btn" + (idx === 0 ? " active" : "");
+      b.textContent = c.code;
+      b.addEventListener("click", () => {
+        langPills.querySelectorAll(".lang-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        mottoDisplay.textContent = c.text;
+        mottoDisplay.style.fontFamily = c.font;
+        mottoDisplay.style.fontStyle = c.style;
+      });
+      langPills.appendChild(b);
+    });
+  </script>
+</body>
+</html>
