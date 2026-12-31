@@ -1,6 +1,9 @@
 import asyncio
+import base64
+import binascii
 import contextlib
 import io
+import re
 import secrets
 import time
 import zipfile
@@ -17,6 +20,7 @@ from .engine import ROLES, Engine
 from .skills import HARNESS_PHASES, read_skill
 from .storage import (
     DATA,
+    IMAGE_MIME_TYPES,
     ROOT,
     Store,
     clean,
@@ -24,6 +28,8 @@ from .storage import (
     default_pane_meta,
     files,
     git,
+    is_binary_image_path,
+    is_image_path,
     normalize_worktree_mode,
     read_shared,
     safe,
@@ -68,6 +74,18 @@ def create_app(home=DATA, port=8765):
             req.cookies.get("research_local_" + str(port), "").encode(), token.encode()
         )
 
+    def authorized_get(req):
+        return (
+            req.headers.get("host") == host
+            and req.headers.get("origin", origin) == origin
+            and req.headers.get("sec-fetch-site", "same-origin")
+            in ("same-origin", "none")
+            and secrets.compare_digest(
+                req.cookies.get("research_local_" + str(port), "").encode(),
+                token.encode(),
+            )
+        )
+
     @app.middleware("http")
     async def protect(req: Request, nxt):
         if (
@@ -75,26 +93,51 @@ def create_app(home=DATA, port=8765):
             or req.headers.get("origin", origin) != origin
         ):
             return Response(status_code=403)
-        if req.url.path.startswith("/api/") and not authorized(req):
+        if req.url.path == "/api/media" and req.method == "GET":
+            if not authorized_get(req):
+                return Response(status_code=403)
+        elif req.url.path.startswith("/api/") and not authorized(req):
             return Response(status_code=403)
-        if int(req.headers.get("content-length", "0")) > 1_200_000:
+        max_len = 12_000_000 if req.url.path == "/api/upload_media" else 1_200_000
+        if int(req.headers.get("content-length", "0")) > max_len:
             return Response(status_code=413)
         r = await nxt(req)
-        r.headers.update(
-            {
-                "Cache-Control": "no-store",
-                "X-Content-Type-Options": "nosniff",
-                "Referrer-Policy": "no-referrer",
-                "Content-Security-Policy": "default-src 'self'; connect-src 'self' ws://"
-                + host
-                + "; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
-            }
+        r.headers.setdefault("Cache-Control", "no-store")
+        r.headers.setdefault("X-Content-Type-Options", "nosniff")
+        r.headers.setdefault("Referrer-Policy", "no-referrer")
+        r.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; connect-src 'self' ws://"
+            + host
+            + "; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
         )
         return r
 
     @app.get("/")
     async def index():
         return FileResponse(ROOT / "web/dist/index.html")
+
+    @app.get("/api/media")
+    async def media(pid: str = "", path: str = "", scope: str = "auto"):
+        p = st.projects.get(pid) if pid else landing
+        if p is None:
+            return Response(status_code=404)
+        try:
+            target, mime = st.resolve_media(p, path, scope)
+            data = target.read_bytes()
+        except FileNotFoundError:
+            return Response(status_code=404)
+        except ValueError as exc:
+            return JSONResponse({"error": clean(str(exc))}, status_code=403)
+        return Response(
+            content=data,
+            media_type=mime,
+            headers={
+                "Content-Security-Policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox",
+                "X-Content-Type-Options": "nosniff",
+                "Cache-Control": "no-store",
+            },
+        )
 
     @app.post("/session")
     async def session(req: Request):
@@ -323,7 +366,69 @@ def create_app(home=DATA, port=8765):
                 if not shared_dir:
                     raise ValueError("当前任务未绑定共享目录")
                 resolved = validate_shared_dir(shared_dir, st.home)
-                return {"text": read_shared(resolved, b["path"])}
+                rel = str(b["path"] or "").strip()
+                if is_binary_image_path(rel):
+                    f = safe(resolved, rel)
+                    if not f.is_file():
+                        raise ValueError("图片文件不存在")
+                    return {
+                        "text": "",
+                        "is_image": True,
+                        "binary": True,
+                        "path": rel,
+                        "scope": "shared",
+                        "size": f.stat().st_size,
+                    }
+                return {
+                    "text": read_shared(resolved, rel),
+                    "is_image": is_image_path(rel),
+                    "binary": False,
+                    "path": rel,
+                    "scope": "shared",
+                }
+            if action == "upload_media":
+                if act:
+                    raise ValueError("请先暂停运行，再上传图片")
+                if p["frozen"]:
+                    raise ValueError("评测已经冻结，请先回到方案阶段再上传图片")
+                raw_name = Path(str(b.get("name") or "image.png")).name
+                ext = Path(raw_name).suffix.lower()
+                if ext not in IMAGE_MIME_TYPES:
+                    mime = str(b.get("mime") or "").lower()
+                    ext = {
+                        "image/png": ".png",
+                        "image/jpeg": ".jpg",
+                        "image/webp": ".webp",
+                        "image/gif": ".gif",
+                        "image/svg+xml": ".svg",
+                        "image/bmp": ".bmp",
+                        "image/avif": ".avif",
+                    }.get(mime, "")
+                if ext not in IMAGE_MIME_TYPES:
+                    raise ValueError("仅支持 PNG / JPG / WebP / GIF / SVG 图片文件")
+                stem = re.sub(r"[^A-Za-z0-9\u4e00-\u9fff._-]+", "-", Path(raw_name).stem).strip(".-_")
+                if not stem:
+                    stem = "image-" + time.strftime("%H%M%S")
+                stem = stem[:64]
+                b64 = str(b.get("data_base64") or "").strip()
+                if "," in b64 and b64.lower().startswith("data:"):
+                    b64 = b64.split(",", 1)[1]
+                try:
+                    raw_bytes = base64.b64decode(b64, validate=True)
+                except (binascii.Error, ValueError) as exc:
+                    raise ValueError("图片数据格式无效") from exc
+                if not raw_bytes or len(raw_bytes) > 8_000_000:
+                    raise ValueError("图片大小需在 8 MB 以内")
+                rel = f"inputs/{stem}{ext}"
+                idx_n = 2
+                while safe(st.base(p), rel).exists():
+                    rel = f"inputs/{stem}-{idx_n}{ext}"
+                    idx_n += 1
+                st.put_bytes(p, rel, raw_bytes)
+                p["merged"] = False
+                commit(st.repo(p), "Upload image")
+                engine.save(p, "file_change", {"path": rel})
+                return {**state(p), "uploaded_path": rel}
             if action == "lookup":
                 return {"items": await literature.lookup(b["query"])}
             if action == "models":
@@ -742,7 +847,26 @@ def create_app(home=DATA, port=8765):
                             pane_cfg["effort"] = up[prov + "_effort"]
                 engine.save(p, "settings")
             elif action == "read":
-                return {"text": st.read(p, b["path"])}
+                rel = str(b["path"] or "").strip()
+                if is_binary_image_path(rel):
+                    f = safe(st.base(p), rel)
+                    if not f.is_file():
+                        raise ValueError("图片文件不存在")
+                    return {
+                        "text": "",
+                        "is_image": True,
+                        "binary": True,
+                        "path": rel,
+                        "scope": "local",
+                        "size": f.stat().st_size,
+                    }
+                return {
+                    "text": st.read(p, rel),
+                    "is_image": is_image_path(rel),
+                    "binary": False,
+                    "path": rel,
+                    "scope": "local",
+                }
             elif action == "diff":
                 return {
                     "text": clean(
@@ -850,7 +974,13 @@ def create_app(home=DATA, port=8765):
                 buf = io.BytesIO()
                 with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
                     for f in files(st.base(p)):
-                        z.writestr(st.base(p).name + "/" + f, st.read(p, f))
+                        if is_binary_image_path(f):
+                            z.writestr(
+                                st.base(p).name + "/" + f,
+                                safe(st.base(p), f).read_bytes(),
+                            )
+                        else:
+                            z.writestr(st.base(p).name + "/" + f, st.read(p, f))
                     if general:
                         from .storage import encode
 

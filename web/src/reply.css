@@ -91,8 +91,306 @@
   white-space: pre-wrap;
 }
 .replyMarkdown .replyImage {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--muted);
-  font-size: 0.92em;
+  font-size: 0.9em;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--soft);
+}
+.replyMarkdown .replyImage svg,
+.replyMarkdown .replyImageLink svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.replyMarkdown .replyImageLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--side);
+  color: var(--ink);
+  font-size: 0.88em;
+  text-decoration: none;
+}
+.replyMarkdown .replyImageLink:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.replyMarkdown .replyFigure {
+  margin: 0.9em 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 100%;
+}
+.replyMarkdown .replyFigure img {
+  display: block;
+  max-width: 100%;
+  max-height: 460px;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  cursor: zoom-in;
+  object-fit: contain;
+  background: color-mix(in srgb, var(--side) 70%, transparent);
+}
+.replyMarkdown .replyFigure figcaption {
+  font-size: 12.5px;
+  color: var(--sub);
+  text-align: center;
+  line-height: 1.45;
+}
+.replyMarkdown .replyToolbarActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.replyMarkdown .replySvgToggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--soft);
+  margin-right: 4px;
+}
+.replyMarkdown .replySvgToggle button {
+  border-radius: 6px;
+  padding: 2px 8px;
+  color: var(--sub);
+  background: transparent;
+}
+.replyMarkdown .replySvgToggle button[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.replyMarkdown .replySvgStage {
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 8%, transparent) 1px, transparent 0)
+      0 0 / 16px 16px,
+    var(--panel);
+}
+.replyMarkdown .replySvgImg {
+  display: block;
+  max-width: 100%;
+  max-height: 460px;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  cursor: zoom-in;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+}
+.replyMarkdown .replySnippet.wrap pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Inline written-image preview beneath tool rows */
+.toolMediaCard {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--panel);
+  max-width: 560px;
+}
+.toolMediaHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--sub);
+  background: var(--side);
+  border-bottom: 1px solid var(--line);
+}
+.toolMediaHead > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+}
+.toolMediaHead svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.toolMediaBtns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.toolMediaBtns button {
+  padding: 3px 8px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+.toolMediaBody {
+  padding: 12px;
+  display: flex;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 0)
+      0 0 / 16px 16px,
+    var(--panel);
+}
+.toolMediaBody img {
+  display: block;
+  max-width: 100%;
+  max-height: 340px;
+  border-radius: 8px;
+  cursor: zoom-in;
+  object-fit: contain;
+}
+
+/* Composer image attachment thumbnail strip */
+.composerMediaStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px 0;
+}
+.composerMediaThumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px 4px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--side);
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+  max-width: 220px;
+}
+.composerMediaThumb:hover {
+  border-color: var(--accent);
+}
+.composerMediaThumb img {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--panel);
+}
+.composerMediaThumb span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* File modal image preview */
+.fileImagePreview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 8%, transparent) 1px, transparent 0)
+      0 0 / 16px 16px,
+    var(--panel);
+  min-height: 220px;
+}
+.fileImagePreview img {
+  display: block;
+  max-width: 100%;
+  max-height: 58vh;
+  border-radius: 8px;
+  cursor: zoom-in;
+  object-fit: contain;
+}
+
+/* Fullscreen Apple-style Lightbox */
+.lightboxBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  background: rgba(10, 12, 18, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+}
+.lightboxCard {
+  max-width: min(92vw, 1280px);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--line) 85%, rgba(255, 255, 255, 0.2));
+  box-shadow: 0 32px 96px rgba(0, 0, 0, 0.55);
+}
+.lightboxHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--side);
+  border-bottom: 1px solid var(--line);
+}
+.lightboxHead b {
+  font-size: 13.5px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lightboxActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.lightboxBody {
+  padding: 20px;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 8%, transparent) 1px, transparent 0)
+      0 0 / 18px 18px,
+    var(--panel);
+}
+.lightboxBody img {
+  display: block;
+  max-width: 100%;
+  max-height: 76vh;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  object-fit: contain;
 }
 .replyMarkdown .replySnippet,
 .replyMarkdown .replyTable {

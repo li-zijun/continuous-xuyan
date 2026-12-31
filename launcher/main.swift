@@ -365,10 +365,11 @@ final class Launcher: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavig
     do {
       try FileManager.default.createDirectory(
         at: dir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-      let file = dir.appendingPathComponent("research.zip")
-      let name =
-        suggestedFilename.hasSuffix(".zip")
-        ? (suggestedFilename as NSString).lastPathComponent : "research.zip"
+      let cleanName = (suggestedFilename as NSString).lastPathComponent
+      let ext = (cleanName as NSString).pathExtension.lowercased()
+      let allowed = ["zip", "png", "svg", "jpg", "jpeg", "webp", "gif"]
+      let name = allowed.contains(ext) && !cleanName.isEmpty ? cleanName : "research.zip"
+      let file = dir.appendingPathComponent(name)
       exports[ObjectIdentifier(download)] = (file, name)
       completionHandler(file)
     } catch {
@@ -379,7 +380,12 @@ final class Launcher: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavig
   func downloadDidFinish(_ download: WKDownload) {
     guard let (file, name) = exports.removeValue(forKey: ObjectIdentifier(download)) else { return }
     let save = NSSavePanel()
-    save.allowedContentTypes = [.zip]
+    let ext = (name as NSString).pathExtension.lowercased()
+    if let ut = UTType(filenameExtension: ext) {
+      save.allowedContentTypes = [ut]
+    } else {
+      save.allowedContentTypes = [.zip]
+    }
     save.nameFieldStringValue = name
     save.beginSheetModal(for: window) { result in
       defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }

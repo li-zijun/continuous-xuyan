@@ -1,16 +1,20 @@
 import asyncio
+import base64
+import binascii
 import datetime
 import json
 import random
 import re
 import shutil
 import time
+from pathlib import Path
 
 from . import lab, workflows, worktree
 from .agents import Agent, Failure, category, fork_codex_thread
 from .runner import difference, trial
 from .skills import HARNESS_PHASES, Catalog
 from .storage import (
+    IMAGE_MIME_TYPES,
     clean,
     commit,
     default_pane_meta,
@@ -20,6 +24,8 @@ from .storage import (
     files,
     freeze,
     git,
+    is_binary_image_path,
+    is_image_path,
     normalize_worktree_mode,
     read_shared,
     safe,
@@ -573,6 +579,18 @@ class Engine:
                     ):
                         continue
                     f = safe(folder, name)
+                    if is_binary_image_path(name):
+                        size_kb = max(1, f.stat().st_size // 1024)
+                        included[name] = (
+                            f"[本地图片附件] 路径: {f.resolve()} ({size_kb} KB)"
+                        )
+                        continue
+                    if name.lower().endswith(".svg") and f.stat().st_size > 120000:
+                        size_kb = max(1, f.stat().st_size // 1024)
+                        included[name] = (
+                            f"[本地 SVG 图片] 路径: {f.resolve()} ({size_kb} KB)"
+                        )
+                        continue
                     if f.stat().st_size > 300000:
                         if not general:
                             continue
@@ -585,6 +603,7 @@ class Engine:
                     included[name] = body_text
                 if general and sum(map(len, included.values())) > 120000:
                     raise Failure("工作区材料合计超过 12 万字，请精简或新建任务")
+                media_hint = "工作台原生支持渲染 Markdown 图片（![说明](相对路径)）及 ```svg / ```file:xxx.svg 矢量图预览。"
                 if effective_shared:
                     listing = shared_files(effective_shared, limit=80)
                     wt_note = (
@@ -599,6 +618,7 @@ class Engine:
                             if review
                             else "你可以直接只读查看共享目录内的代码与文件。严禁使用工具直接改写外部文件；如需修改或新建共享目录中的文件，请用 ```shared:相对路径\\n完整文件内容\\n``` 提交建议，工作台将按当前权限策略预览差异或记录快照后写入。"
                         )
+                        + media_hint
                     )
                     shared_block = (
                         f"\n共享工作目录：{effective_shared}\n共享目录文件列表（前 80 项）："
@@ -609,7 +629,7 @@ class Engine:
                         "只依据下方已加载的材料完成这一步，不调用工具或外部服务。"
                         if review
                         else "优先直接回答。禁止使用工具修改文件，文件修改由工作台预览并确认。"
-                    )
+                    ) + media_hint
                     shared_block = ""
                 harness_rule = (
                     "\n" + HARNESS_PHASES[active_harness]["rule"]
@@ -703,6 +723,12 @@ class Engine:
                     ]:
                         continue
                     f = safe(base, name)
+                    if is_binary_image_path(name):
+                        size_kb = max(1, f.stat().st_size // 1024)
+                        inputs["research/" + name] = (
+                            f"[本地图片文件] {f.resolve()} ({size_kb} KB)"
+                        )
+                        continue
                     if (
                         f.stat().st_size > 160000
                         or sum(map(len, inputs.values()))
@@ -728,7 +754,12 @@ class Engine:
                         and len(encode(local_files)) < 45000
                     ):
                         f = safe(folder, name)
-                        if f.stat().st_size <= 60000:
+                        if is_binary_image_path(name):
+                            size_kb = max(1, f.stat().st_size // 1024)
+                            local_files[name] = (
+                                f"[本地图片附件] 路径: {f.resolve()} ({size_kb} KB)"
+                            )
+                        elif f.stat().st_size <= 60000:
                             local_files[name] = clean(f.read_text(errors="replace"))[
                                 :30000
                             ]
@@ -741,6 +772,7 @@ class Engine:
                     + "\n当前任务："
                     + prompt
                 )
+            turn_started = time.time()
             text = await a.run(skill_text + prompt)
             if solo:
                 p["sessions"][i] = a.sid
@@ -792,6 +824,71 @@ class Engine:
                 tree, "status", "--porcelain", "--", "AGENTS.md"
             ):
                 raise Failure("检测到越过文件交接的修改，已丢弃临时工作区。", "denied")
+            if not review and a.media_items:
+                mime_ext = {
+                    "image/png": ".png",
+                    "image/jpeg": ".jpg",
+                    "image/jpg": ".jpg",
+                    "image/webp": ".webp",
+                    "image/gif": ".gif",
+                    "image/svg+xml": ".svg",
+                    "image/bmp": ".bmp",
+                    "image/avif": ".avif",
+                }
+                saved_md = []
+                for m_item in a.media_items:
+                    raw_bytes = b""
+                    ext = ""
+                    raw_name = Path(str(m_item.get("name") or "")).name
+                    if m_item.get("kind") == "base64":
+                        ext = mime_ext.get(str(m_item.get("mime") or "").lower(), "")
+                        if not ext:
+                            continue
+                        try:
+                            raw_bytes = base64.b64decode(m_item.get("data", ""), validate=False)
+                        except (binascii.Error, ValueError):
+                            continue
+                    elif m_item.get("kind") == "file":
+                        src_path = Path(str(m_item.get("path") or ""))
+                        try:
+                            if (
+                                not src_path.is_file()
+                                or src_path.is_symlink()
+                                or not is_image_path(src_path.name)
+                                or src_path.stat().st_size > 15_000_000
+                                or src_path.stat().st_mtime < turn_started - 5
+                            ):
+                                continue
+                            raw_bytes = src_path.read_bytes()
+                            ext = src_path.suffix.lower()
+                            raw_name = raw_name or src_path.name
+                        except OSError:
+                            continue
+                    if not raw_bytes or len(raw_bytes) > 15_000_000 or ext not in IMAGE_MIME_TYPES:
+                        continue
+                    stem = re.sub(
+                        r"[^A-Za-z0-9\u4e00-\u9fff._-]+", "-", Path(raw_name).stem
+                    ).strip(".-_")[:48] or ("img-" + uid()[:6])
+                    rel = f"notes/{stem}{ext}"
+                    n_idx = 2
+                    while safe(self.store.base(p), rel).exists():
+                        rel = f"notes/{stem}-{n_idx}{ext}"
+                        n_idx += 1
+                    self.store.put_bytes(p, rel, raw_bytes)
+                    p["merged"] = False
+                    commit(self.store.repo(p), "Save generated image")
+                    self.emit(
+                        p,
+                        i,
+                        "tool",
+                        "已生成图片 " + rel,
+                        meta={"path": rel, "scope": "workspace"},
+                    )
+                    if rel not in text:
+                        saved_md.append(f"![{Path(rel).name}]({rel})")
+                if saved_md:
+                    text = (text.rstrip() + "\n\n" + "\n\n".join(saved_md)).strip()
+                    self.store.save(p, "media_saved", {"count": len(saved_md)})
             self.finish(p, i, text)
             return text
         finally:

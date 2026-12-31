@@ -8,6 +8,7 @@ import subprocess
 import time
 import uuid
 from pathlib import Path, PurePosixPath
+from urllib.parse import unquote, urlparse
 
 import yaml
 
@@ -16,6 +17,27 @@ from . import lab
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.environ.get("AR_HOME", ROOT / "data")).resolve()
 GIT = "/usr/bin/git" if Path("/usr/bin/git").exists() else "git"
+
+IMAGE_MIME_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+    ".svg": "image/svg+xml",
+    ".bmp": "image/bmp",
+    ".avif": "image/avif",
+    ".ico": "image/x-icon",
+}
+BINARY_IMAGE_EXTS = set(IMAGE_MIME_TYPES) - {".svg"}
+
+
+def is_image_path(path: str) -> bool:
+    return Path(str(path or "")).suffix.lower() in IMAGE_MIME_TYPES
+
+
+def is_binary_image_path(path: str) -> bool:
+    return Path(str(path or "")).suffix.lower() in BINARY_IMAGE_EXTS
 
 
 def uid():
@@ -398,6 +420,101 @@ class Store:
         tmp = f.with_name(".tmp-" + uid())
         tmp.write_text(clean(body), encoding="utf-8")
         tmp.replace(f)
+
+    def put_bytes(self, p, path: str, data: bytes):
+        f = safe(self.base(p), path)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_name(".tmp-" + uid())
+        tmp.write_bytes(data)
+        tmp.replace(f)
+
+    def resolve_media(self, p, raw_path: str, scope: str = "auto") -> tuple[Path, str]:
+        text = str(raw_path or "").strip()
+        if not text or "\0" in text or len(text) > 1024:
+            raise ValueError("图片路径无效")
+        scope = scope if scope in ("auto", "local", "shared") else "auto"
+
+        local_root = self.base(p).resolve()
+        shared_raw = str(p.get("shared_path") or "").strip()
+        shared_root = (
+            Path(validate_shared_dir(shared_raw, self.home)).resolve()
+            if shared_raw and Path(shared_raw).is_dir()
+            else None
+        )
+
+        def _check_abs_under(abs_target: Path, root: Path) -> Path | None:
+            try:
+                rel = abs_target.relative_to(root)
+            except ValueError:
+                return None
+            cur = root
+            for part in rel.parts:
+                if part.startswith("."):
+                    raise ValueError("拒绝访问隐藏目录中的图片")
+                cur = cur / part
+                if cur.is_symlink():
+                    raise ValueError("拒绝符号链接")
+            resolved = cur.resolve()
+            if not resolved.is_relative_to(root):
+                raise ValueError("路径越界")
+            return resolved
+
+        target: Path | None = None
+        is_abs = False
+        abs_candidate: Path | None = None
+        if text.lower().startswith("file://"):
+            parsed = urlparse(text)
+            if parsed.netloc not in ("", "localhost"):
+                raise ValueError("不支持远程 file:// 图片路径")
+            abs_candidate = Path(unquote(parsed.path))
+            is_abs = True
+        elif text.startswith("/"):
+            abs_candidate = Path(unquote(text))
+            is_abs = True
+
+        if is_abs and abs_candidate is not None:
+            if scope in ("auto", "local"):
+                hit = _check_abs_under(abs_candidate, local_root)
+                if hit is not None:
+                    target = hit
+            if target is None and scope in ("auto", "shared") and shared_root is not None:
+                hit = _check_abs_under(abs_candidate, shared_root)
+                if hit is not None:
+                    target = hit
+            if target is None:
+                raise ValueError("图片路径超出当前项目或共享目录范围")
+        else:
+            rel = unquote(text.split("?", 1)[0].split("#", 1)[0]).strip()
+            while rel.startswith("./"):
+                rel = rel[2:]
+            local_candidates = [rel]
+            for prefix in ("files/", "research/"):
+                if rel.startswith(prefix):
+                    local_candidates.append(rel[len(prefix) :])
+
+            if scope in ("auto", "local"):
+                for cand in local_candidates:
+                    f = safe(local_root, cand)
+                    if f.is_file():
+                        target = f
+                        break
+            if target is None and scope in ("auto", "shared") and shared_root is not None:
+                f = safe(shared_root, rel)
+                if f.is_file():
+                    target = f
+            if target is None:
+                # Validate relative path safety even on missing files so traversal yields 403/400
+                safe(local_root if scope != "shared" or shared_root is None else shared_root, local_candidates[-1])
+                raise FileNotFoundError("未找到对应图片文件")
+
+        if not target.is_file():
+            raise FileNotFoundError("未找到对应图片文件")
+        mime = IMAGE_MIME_TYPES.get(target.suffix.lower())
+        if not mime:
+            raise ValueError("仅支持图片文件预览")
+        if target.stat().st_size > 15_000_000:
+            raise ValueError("图片文件超过 15 MB 预览上限")
+        return target, mime
 
     def save(self, p, kind="state", payload=None):
         now = time.time()

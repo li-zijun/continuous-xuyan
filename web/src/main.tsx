@@ -12,11 +12,14 @@ import {
   ChevronRight,
   Clock,
   Copy,
+  Download,
   ExternalLink,
   FileCode2,
   Folder,
   Forward,
   GitCompareArrows,
+  Image as ImageIcon,
+  Maximize2,
   Orbit,
   PenLine,
   Plus,
@@ -40,7 +43,17 @@ import {
 } from "./effort";
 import { AppleSelect } from "./AppleSelect";
 import { I18nProvider, useI18n } from "./i18n";
-import { Reply } from "./Reply";
+import {
+  Reply,
+  downloadBlobFile,
+  downloadSvgFile,
+  exportSvgAsPng,
+  isBinaryImagePath,
+  isImagePath,
+  mediaUrl,
+  svgToDataUrl,
+  type PreviewImage,
+} from "./Reply";
 const key = "yx.current.v2";
 // Per-tab isolated project pointer: prevents Window 2 switching projects from hijacking Window 1's requests!
 let activePid: string | null = (() => {
@@ -144,7 +157,17 @@ function Brand({ i, provider }: { i?: number; provider?: string }) {
     </span>
   );
 }
-function Formatted({ text }) {
+function Formatted({
+  text,
+  pid,
+  rev,
+  onPreviewImage,
+}: {
+  text: string;
+  pid?: string;
+  rev?: number | string;
+  onPreviewImage?: (img: PreviewImage) => void;
+}) {
   let json: any;
   try {
     json = JSON.parse(text);
@@ -167,7 +190,14 @@ function Formatted({ text }) {
         <p>{json.reason}</p>
       </>
     );
-  return <Reply text={text} />;
+  return (
+    <Reply
+      text={text}
+      pid={pid}
+      rev={rev}
+      onPreviewImage={onPreviewImage}
+    />
+  );
 }
 function Pane(props: any) {
   const { lang, t } = useI18n();
@@ -196,6 +226,8 @@ function Pane(props: any) {
     scheduledRetry,
     retryCountdownLabel,
     onCancelRetry,
+    onPreviewImage,
+    readFile,
   } = props;
   const general = p.kind === "general",
     pane = p.panes[i],
@@ -401,33 +433,107 @@ function Pane(props: any) {
             const chRec = chId
               ? (p.file_history || []).find((x) => x.id === chId)
               : null;
+            const matchWritten = (l.text || "").match(
+              /^(?:已自动写入|已写入|已生成图片)\s+(.+)$/,
+            );
+            const mediaPath =
+              l.meta?.path ||
+              chRec?.path ||
+              (matchWritten ? matchWritten[1].trim() : "");
+            const mediaScope: "auto" | "local" | "shared" =
+              (l.meta?.scope || chRec?.scope) === "shared"
+                ? "shared"
+                : (l.meta?.scope || chRec?.scope) === "workspace"
+                  ? "local"
+                  : "auto";
+            const showToolMedia =
+              Boolean(mediaPath) &&
+              isImagePath(mediaPath) &&
+              !(chRec && chRec.rolled_back);
+            const toolMediaSrc = showToolMedia
+              ? mediaUrl(p.id, mediaPath, mediaScope, p.updated)
+              : "";
             return (
-              <details key={l.id} className="tool">
-                <summary>
-                  <ChevronRight />
-                  <FileCode2 />
-                  <span>{l.text}</span>
-                  {chId && chRec && !chRec.rolled_back && (
-                    <button
-                      type="button"
-                      className="inlineRollback"
-                      disabled={!!p.active.length}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        run("rollback", { id: chId }, `已回滚 ${chRec.path}`);
-                      }}
-                    >
-                      <RotateCcw />
-                      {t("rollbackBtn")}
-                    </button>
-                  )}
-                  {chId && chRec?.rolled_back && (
-                    <span className="rolledTag inline">{t("rolledBack")}</span>
-                  )}
-                </summary>
-                <pre>{l.text}</pre>
-              </details>
+              <div key={l.id} className="toolWrap">
+                <details className="tool">
+                  <summary>
+                    <ChevronRight />
+                    {showToolMedia ? <ImageIcon /> : <FileCode2 />}
+                    <span>{l.text}</span>
+                    {chId && chRec && !chRec.rolled_back && (
+                      <button
+                        type="button"
+                        className="inlineRollback"
+                        disabled={!!p.active.length}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          run("rollback", { id: chId }, `已回滚 ${chRec.path}`);
+                        }}
+                      >
+                        <RotateCcw />
+                        {t("rollbackBtn")}
+                      </button>
+                    )}
+                    {chId && chRec?.rolled_back && (
+                      <span className="rolledTag inline">{t("rolledBack")}</span>
+                    )}
+                  </summary>
+                  <pre>{l.text}</pre>
+                </details>
+                {showToolMedia && (
+                  <div className="toolMediaCard">
+                    <div className="toolMediaHead">
+                      <span title={mediaPath}>
+                        <ImageIcon />
+                        {mediaPath}
+                      </span>
+                      <div className="toolMediaBtns">
+                        {onPreviewImage && (
+                          <button
+                            type="button"
+                            className="light"
+                            onClick={() =>
+                              onPreviewImage({
+                                src: toolMediaSrc,
+                                title: mediaPath.split("/").at(-1) || mediaPath,
+                                downloadName:
+                                  mediaPath.split("/").at(-1) || "image.png",
+                              })
+                            }
+                          >
+                            放大
+                          </button>
+                        )}
+                        {readFile && mediaScope !== "shared" && (
+                          <button
+                            type="button"
+                            className="light"
+                            onClick={() => readFile(mediaPath)}
+                          >
+                            打开
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="toolMediaBody">
+                      <img
+                        src={toolMediaSrc}
+                        alt={mediaPath}
+                        loading="lazy"
+                        onClick={() =>
+                          onPreviewImage?.({
+                            src: toolMediaSrc,
+                            title: mediaPath.split("/").at(-1) || mediaPath,
+                            downloadName:
+                              mediaPath.split("/").at(-1) || "image.png",
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
             );
           }
           if (l.kind === "error") {
@@ -574,7 +680,12 @@ function Pane(props: any) {
                 </b>
                 <small>{time(l.at)}</small>
               </div>
-              <Formatted text={l.text} />
+              <Formatted
+                text={l.text}
+                pid={p.id}
+                rev={p.updated}
+                onPreviewImage={onPreviewImage}
+              />
               {l.kind === "assistant" &&
                 (() => {
                   const isZh = lang === "zh-CN" || lang === "zh-TW";
@@ -667,6 +778,7 @@ function App() {
   const [p, P] = state<any>(null),
     [online, O] = state(false),
     [modal, M] = state<any>(null),
+    [lightbox, setLightbox] = state<PreviewImage | null>(null),
     [toast, N] = state(""),
     [theme, H] = state(localStorage.theme || "light"),
     [now, Y] = state(Date.now()),
@@ -758,7 +870,13 @@ function App() {
   }, []);
   effect(() => {
     const keydown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") M(null);
+      if (e.key === "Escape") {
+        setLightbox((cur) => {
+          if (cur) return null;
+          M(null);
+          return null;
+        });
+      }
     };
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);
@@ -775,7 +893,16 @@ function App() {
   const read = async (path) => {
     try {
       let r = await api("read", { path });
-      M({ type: "file", path, text: r.text, old: r.text, edit: false });
+      M({
+        type: "file",
+        path,
+        text: r.text || "",
+        old: r.text || "",
+        edit: false,
+        isImage: Boolean(r.is_image || isImagePath(path)),
+        binary: Boolean(r.binary || isBinaryImagePath(path)),
+        scope: r.scope || "local",
+      });
     } catch (e: any) {
       notify(e.message);
     }
@@ -816,11 +943,34 @@ function App() {
     }
   };
   const openFile = async (f: File) => {
+    if (f.type.startsWith("image/") || isImagePath(f.name)) {
+      if (f.size > 8_000_000) return notify("图片附件请控制在 8 MB 以内");
+      try {
+        const dataUrl: string = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("读取图片失败"));
+          reader.readAsDataURL(f);
+        });
+        const r = await api("upload_media", {
+          name: f.name || "image.png",
+          mime: f.type || "",
+          data_base64: dataUrl,
+        });
+        if (r) {
+          accept(r);
+          notify(`已添加图片 ${r.uploaded_path || f.name}`);
+        }
+      } catch (e: any) {
+        notify(e.message || "上传图片失败");
+      }
+      return;
+    }
     if (general && f.size > 300000)
       return notify("通用任务支持 300 KB 以内的文本文件");
     if (f.size > 900000) return notify("限 900 KB 以内的文本文件");
     const t = await f.text();
-    if (t.includes("\0")) return notify("仅支持文本文件");
+    if (t.includes("\0")) return notify("仅支持文本文件或图片文件");
     M({
       type: "file",
       path: "inputs/" + f.name,
@@ -829,6 +979,15 @@ function App() {
       edit: true,
       new: true,
     });
+  };
+  const downloadMediaHref = async (src: string, filename: string) => {
+    try {
+      const res = await fetch(src);
+      if (!res.ok) throw new Error("下载失败");
+      downloadBlobFile(await res.blob(), filename);
+    } catch {
+      notify("下载图片失败");
+    }
   };
   return (
     <div className="deskHost">
@@ -848,6 +1007,7 @@ function App() {
           H,
           loading,
           openFile,
+          onPreviewImage: setLightbox,
           Pane,
           modal,
           Brand,
@@ -1087,78 +1247,178 @@ function App() {
                   ))}
                 </>
               )}
-              {modal.type === "file" && (
-                <>
-                  {modal.new ? (
-                    <input
-                      value={modal.path}
-                      onChange={(e) => setModal({ path: e.target.value })}
-                    />
-                  ) : (
-                    <div className="filepath">
-                      {modal.titlePath ||
-                        (general ? "files" : "research") + "/" + modal.path}
-                    </div>
-                  )}
-                  {modal.edit ? (
-                    <textarea
-                      className="editor"
-                      spellCheck={false}
-                      autoFocus
-                      value={modal.text}
-                      onChange={(e) => setModal({ text: e.target.value })}
-                    />
-                  ) : (
-                    <div className="preview">
-                      {modal.path.endsWith(".md") ? (
-                        <Formatted text={modal.text} />
+              {modal.type === "file" &&
+                (() => {
+                  const isImg = Boolean(
+                    modal.isImage || isImagePath(modal.path || ""),
+                  );
+                  const isBin = Boolean(
+                    modal.binary || isBinaryImagePath(modal.path || ""),
+                  );
+                  const isSvgFile = String(modal.path || "")
+                    .toLowerCase()
+                    .endsWith(".svg");
+                  const fileBaseName =
+                    String(modal.path || "image").split("/").at(-1) || "image";
+                  const fileImgSrc = isImg
+                    ? isSvgFile && modal.text && !isBin
+                      ? svgToDataUrl(modal.text)
+                      : mediaUrl(
+                          p.id,
+                          modal.path,
+                          modal.scope === "shared" ? "shared" : "local",
+                          p.updated,
+                        )
+                    : "";
+                  return (
+                    <>
+                      {modal.new ? (
+                        <input
+                          value={modal.path}
+                          onChange={(e) => setModal({ path: e.target.value })}
+                        />
                       ) : (
-                        <pre>{modal.text}</pre>
+                        <div className="filepath">
+                          {modal.titlePath ||
+                            (general ? "files" : "research") + "/" + modal.path}
+                        </div>
                       )}
-                    </div>
-                  )}
-                  <div className="actions">
-                    {modal.edit ? (
-                      <button
-                        className="solid"
-                        onClick={async () => {
-                          if (
-                            await run(
-                              "write",
-                              modal,
-                              general ? "文件已保存" : "已保存到草稿分支",
-                            )
-                          )
-                            M(null);
-                        }}
-                      >
-                        保存文件
-                      </button>
-                    ) : (
-                      <>
-                        {!modal.readonly &&
-                          (general
-                            ? !modal.path.startsWith("outputs/")
-                            : !modal.path.match(
-                                /^(runs\/|handoffs\/|reviews\/|decisions.md|claims.md)/,
-                              )) && (
-                            <button
-                              className="light"
-                              disabled={active}
-                              onClick={() => setModal({ edit: true })}
-                            >
-                              <PenLine />
-                              编辑
-                            </button>
+                      {modal.edit && !isBin ? (
+                        <textarea
+                          className="editor"
+                          spellCheck={false}
+                          autoFocus
+                          value={modal.text}
+                          onChange={(e) => setModal({ text: e.target.value })}
+                        />
+                      ) : isImg ? (
+                        <div className="fileImagePreview">
+                          <img
+                            src={fileImgSrc}
+                            alt={fileBaseName}
+                            onClick={() =>
+                              setLightbox({
+                                src: fileImgSrc,
+                                title: fileBaseName,
+                                downloadName: fileBaseName,
+                                svgCode:
+                                  isSvgFile && modal.text
+                                    ? modal.text
+                                    : undefined,
+                              })
+                            }
+                          />
+                        </div>
+                      ) : (
+                        <div className="preview">
+                          {modal.path.endsWith(".md") ? (
+                            <Formatted
+                              text={modal.text}
+                              pid={p.id}
+                              rev={p.updated}
+                              onPreviewImage={setLightbox}
+                            />
+                          ) : (
+                            <pre>{modal.text}</pre>
                           )}
-                        <button className="solid" onClick={() => M(null)}>
-                          关闭
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </>
-              )}
+                        </div>
+                      )}
+                      <div className="actions">
+                        {modal.edit && !isBin ? (
+                          <button
+                            className="solid"
+                            onClick={async () => {
+                              if (
+                                await run(
+                                  "write",
+                                  modal,
+                                  general ? "文件已保存" : "已保存到草稿分支",
+                                )
+                              )
+                                M(null);
+                            }}
+                          >
+                            保存文件
+                          </button>
+                        ) : (
+                          <>
+                            {isImg && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="light"
+                                  onClick={() =>
+                                    setLightbox({
+                                      src: fileImgSrc,
+                                      title: fileBaseName,
+                                      downloadName: fileBaseName,
+                                      svgCode:
+                                        isSvgFile && modal.text
+                                          ? modal.text
+                                          : undefined,
+                                    })
+                                  }
+                                >
+                                  <Maximize2 />
+                                  放大预览
+                                </button>
+                                <button
+                                  type="button"
+                                  className="light"
+                                  onClick={() =>
+                                    isSvgFile && modal.text
+                                      ? downloadSvgFile(
+                                          modal.text,
+                                          fileBaseName,
+                                        )
+                                      : downloadMediaHref(
+                                          fileImgSrc,
+                                          fileBaseName,
+                                        )
+                                  }
+                                >
+                                  <Download />
+                                  下载原图
+                                </button>
+                                {isSvgFile && modal.text && (
+                                  <button
+                                    type="button"
+                                    className="light"
+                                    onClick={() =>
+                                      exportSvgAsPng(modal.text, fileBaseName)
+                                    }
+                                  >
+                                    <Download />
+                                    导出 PNG
+                                  </button>
+                                )}
+                              </>
+                            )}
+                            {!isBin &&
+                              !modal.readonly &&
+                              (general
+                                ? !modal.path.startsWith("outputs/")
+                                : !modal.path.match(
+                                    /^(runs\/|handoffs\/|reviews\/|decisions.md|claims.md)/,
+                                  )) && (
+                                <button
+                                  className="light"
+                                  disabled={active}
+                                  onClick={() => setModal({ edit: true })}
+                                >
+                                  <PenLine />
+                                  {isImg ? "编辑源码" : "编辑"}
+                                </button>
+                              )}
+                            <button className="solid" onClick={() => M(null)}>
+                              关闭
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
               {modal.type === "settings" && (
                 <>
                   <div className="pathbox">{p.root}</div>
@@ -1275,6 +1535,75 @@ function App() {
               )}
             </div>
           </section>
+        </div>
+      )}
+      {lightbox && (
+        <div
+          className="lightboxBackdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightbox.title}
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setLightbox(null);
+          }}
+        >
+          <div className="lightboxCard">
+            <div className="lightboxHead">
+              <b title={lightbox.title}>{lightbox.title}</b>
+              <div className="lightboxActions">
+                {lightbox.svgCode && (
+                  <button
+                    type="button"
+                    className="light"
+                    onClick={() =>
+                      exportSvgAsPng(
+                        lightbox.svgCode!,
+                        lightbox.downloadName ||
+                          lightbox.title ||
+                          "diagram.png",
+                      )
+                    }
+                  >
+                    <Download />
+                    导出 PNG
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="light"
+                  onClick={() =>
+                    lightbox.svgCode
+                      ? downloadSvgFile(
+                          lightbox.svgCode,
+                          lightbox.downloadName ||
+                            lightbox.title ||
+                            "diagram.svg",
+                        )
+                      : downloadMediaHref(
+                          lightbox.src,
+                          lightbox.downloadName ||
+                            lightbox.title ||
+                            "image.png",
+                        )
+                  }
+                >
+                  <Download />
+                  下载原图
+                </button>
+                <button
+                  type="button"
+                  className="icon"
+                  aria-label="关闭预览"
+                  onClick={() => setLightbox(null)}
+                >
+                  <X />
+                </button>
+              </div>
+            </div>
+            <div className="lightboxBody">
+              <img src={lightbox.src} alt={lightbox.title} />
+            </div>
+          </div>
         </div>
       )}
       {toast && (

@@ -10,10 +10,66 @@ import socket
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 import psutil
 
-from .storage import ROOT, clean, encode
+from .storage import IMAGE_MIME_TYPES, ROOT, clean, encode, is_image_path
+
+
+_MIME_TO_EXT = {
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/webp": ".webp",
+    "image/gif": ".gif",
+    "image/svg+xml": ".svg",
+    "image/bmp": ".bmp",
+    "image/avif": ".avif",
+}
+
+
+def _extract_media_items(obj, out: list[dict], depth: int = 0):
+    """Extract image base64 payloads or newly generated image file links from official CLI payloads."""
+    if depth > 6 or obj is None or len(out) >= 12:
+        return
+    if isinstance(obj, list):
+        for item in obj:
+            _extract_media_items(item, out, depth + 1)
+        return
+    if not isinstance(obj, dict):
+        return
+    btype = str(obj.get("type") or "").lower()
+    if btype == "image":
+        data = obj.get("data")
+        mime = str(obj.get("mimeType") or obj.get("mime_type") or "").lower()
+        src = obj.get("source")
+        if not data and isinstance(src, dict) and src.get("type") == "base64":
+            data = src.get("data")
+            mime = str(src.get("media_type") or src.get("mimeType") or mime).lower()
+        if isinstance(data, str) and len(data) > 16 and mime in _MIME_TO_EXT:
+            out.append({"kind": "base64", "data": data, "mime": mime, "name": str(obj.get("name") or "")})
+            return
+    if btype == "resource_link":
+        uri = str(obj.get("uri") or "")
+        mime = str(obj.get("mimeType") or "").lower()
+        if uri.lower().startswith("file://") and (mime in _MIME_TO_EXT or is_image_path(uri)):
+            out.append({"kind": "file", "path": unquote(urlparse(uri).path), "name": str(obj.get("name") or "")})
+            return
+    if btype == "resource" and isinstance(obj.get("resource"), dict):
+        res = obj["resource"]
+        blob = res.get("blob")
+        mime = str(res.get("mimeType") or "").lower()
+        if isinstance(blob, str) and len(blob) > 16 and mime in _MIME_TO_EXT:
+            out.append({"kind": "base64", "data": blob, "mime": mime, "name": str(res.get("uri") or "")})
+            return
+    for key in ("image_path", "imagePath", "saved_path", "savedPath", "output_path", "outputPath"):
+        val = obj.get(key)
+        if isinstance(val, str) and val.startswith("/") and is_image_path(val):
+            out.append({"kind": "file", "path": val, "name": Path(val).name})
+    for key in ("content", "result", "items", "images", "output", "outputs"):
+        if key in obj:
+            _extract_media_items(obj.get(key), out, depth + 1)
 
 
 def binary(who):
@@ -248,6 +304,21 @@ class Agent:
         self.enabled = False
         self.tokens = 0
         self._reasoned = False
+        self.media_items = []
+        self._media_keys = set()
+
+    def _record_media(self, obj):
+        found = []
+        _extract_media_items(obj, found)
+        for item in found:
+            key = (
+                item.get("kind"),
+                item.get("path") or (item.get("data", "")[:64] + ":" + str(len(item.get("data", "")))),
+            )
+            if key in self._media_keys:
+                continue
+            self._media_keys.add(key)
+            self.media_items.append(item)
 
     async def write(self, obj):
         self.proc.stdin.write((encode({"jsonrpc": "2.0", **obj}) + "\n").encode())
@@ -353,8 +424,15 @@ class Agent:
             if m == "item/agentMessage/delta" and self.last != p.get("itemId"):
                 self.last = p.get("itemId")
                 self.out = ""
-            self.out += p.get("delta") or u.get("content", {}).get("text", "")
-            self.emit("stream", clean(self.out))
+            content_obj = u.get("content")
+            if isinstance(content_obj, (dict, list)):
+                self._record_media(content_obj)
+            chunk = p.get("delta") or (
+                content_obj.get("text", "") if isinstance(content_obj, dict) else ""
+            )
+            if chunk:
+                self.out += chunk
+                self.emit("stream", clean(self.out))
         elif (
             (m == "item/started" and p.get("item", {}).get("type") == "reasoning")
             or m == "item/reasoning/summaryTextDelta"
@@ -370,15 +448,22 @@ class Agent:
                 "fileChange",
                 "webSearch",
                 "mcpToolCall",
+                "imageGeneration",
             ):
                 self.emit(
                     "tool",
                     u.get("title") or item.get("command") or item.get("type", "tool"),
                 )
+        elif t == "tool_call_update":
+            self._record_media(u)
         elif m == "item/completed":
             item = p.get("item", {})
-            if item.get("type") == "agentMessage" and item.get("text"):
-                self.out = item["text"]
+            if item.get("type") == "agentMessage":
+                if item.get("text"):
+                    self.out = item["text"]
+                self._record_media(item)
+            elif item.get("type") in ("imageGeneration", "imageView", "mcpToolCall"):
+                self._record_media(item)
             if item.get("status") == "declined":
                 self.denied = True
         elif m == "thread/tokenUsage/updated":
@@ -588,6 +673,7 @@ class Agent:
                     self.emit("tool", "正在深度推理…")
             elif etype == "assistant":
                 msg = ev.get("message") or {}
+                self._record_media(msg.get("content"))
                 parts = [
                     b.get("text", "")
                     for b in (msg.get("content") or [])
@@ -597,6 +683,8 @@ class Agent:
                 if joined and len(joined) >= len(self.out):
                     self.out = joined
                     self.emit("stream", clean(self.out))
+            elif etype == "user":
+                self._record_media((ev.get("message") or {}).get("content"))
             elif etype == "result":
                 result_obj = ev
                 if ev.get("session_id"):

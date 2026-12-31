@@ -39,6 +39,7 @@ import {
   ScrollText,
   ClipboardList,
   FileCode2,
+  Image as ImageIcon,
   CalendarDays,
   Table2,
   CodeXml,
@@ -57,6 +58,7 @@ import { DoctorModal, type DoctorReport } from "./Doctor"
 import { ChangesModal } from "./Changes"
 import { AppleSelect } from "./AppleSelect"
 import { LANGUAGES, useI18n, type LangCode } from "./i18n"
+import { isBinaryImagePath, isImagePath, mediaUrl } from "./Reply"
 import {
   ResearchPipelineBar,
   ResearchBanners,
@@ -889,10 +891,13 @@ export function ExtraModal({
           title: "共享目录文件（只读预览）",
           path: rel,
           titlePath: p.shared_path + "/" + rel,
-          text: r.text,
-          old: r.text,
+          text: r.text || "",
+          old: r.text || "",
           edit: false,
           readonly: true,
+          isImage: Boolean(r.is_image || isImagePath(rel)),
+          binary: Boolean(r.binary || isBinaryImagePath(rel)),
+          scope: "shared",
         });
       } catch (e: any) {
         notify(e.message);
@@ -939,7 +944,7 @@ export function ExtraModal({
                   <div className="docList">
                     {(p.shared_files || []).map((f) => (
                       <button key={f} onClick={() => openShared(f)}>
-                        <FileCode2 />
+                        {isImagePath(f) ? <ImageIcon /> : <FileCode2 />}
                         <span>{f}</span>
                         <div className="grow" />
                         <ChevronRight />
@@ -1019,7 +1024,7 @@ export function ExtraModal({
             <div className="docList">
               {p.files.map((f) => (
                 <button key={f} onClick={() => read(f)}>
-                  <FileText />
+                  {isImagePath(f) ? <ImageIcon /> : <FileText />}
                   <span>{f === "brief.md" ? "任务说明 · brief.md" : f}</span>
                   <div className="grow" />
                   <ChevronRight />
@@ -1142,6 +1147,7 @@ export function Workspace({
   H,
   loading,
   openFile,
+  onPreviewImage,
   Pane,
   modal,
   Brand,
@@ -1152,6 +1158,26 @@ export function Workspace({
 }) {
   const { lang, setLang, t } = useI18n();
   const isResearch = p.kind === "research";
+  const imageAttachments = (p.files || []).filter(
+    (f: string) => f.startsWith("inputs/") && isImagePath(f),
+  );
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    if (active) return;
+    const items = Array.from(e.clipboardData?.items || []);
+    const imgItem = items.find((it) => it.kind === "file" && it.type.startsWith("image/"));
+    if (!imgItem) return;
+    const file = imgItem.getAsFile();
+    if (!file) return;
+    e.preventDefault();
+    const ext = file.type === "image/jpeg" ? "jpg" : file.type === "image/webp" ? "webp" : file.type === "image/gif" ? "gif" : "png";
+    const named =
+      file.name && file.name !== "image.png"
+        ? file
+        : new File([file], `paste-${Date.now().toString().slice(-6)}.${ext}`, {
+            type: file.type || "image/png",
+          });
+    openFile(named);
+  };
   const draftKey = "yx.draft." + p.id;
   const [size, S] = useState(() => {
       const saved = Number(localStorage["yx.size." + p.id]);
@@ -2325,6 +2351,32 @@ export function Workspace({
                       {(group ? visible : [activeSlot]).filter(i => fresh[i]).map(i => <div className="once freshTag" key={"f" + i}><span>{!single && "ABCD"[i] + " · "}{t("freshContextOpt")}</span><button onClick={() => setFresh(v => ({ ...v, [i]: false }))}>{t("cancel")}</button></div>)}
                     </div>
                   )}
+                  {!!imageAttachments.length && (
+                    <div className="composerMediaStrip">
+                      {imageAttachments.slice(-6).map((imgPath: string) => {
+                        const src = mediaUrl(p.id, imgPath, "local", p.updated);
+                        const baseName = imgPath.split("/").at(-1) || imgPath;
+                        return (
+                          <button
+                            type="button"
+                            key={imgPath}
+                            className="composerMediaThumb"
+                            title={imgPath}
+                            onClick={() =>
+                              onPreviewImage?.({
+                                src,
+                                title: baseName,
+                                downloadName: baseName,
+                              })
+                            }
+                          >
+                            <img src={src} alt={baseName} />
+                            <span>{baseName}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                   <textarea
                     ref={input}
                     maxLength={25000}
@@ -2332,6 +2384,7 @@ export function Workspace({
                     aria-label="输入任务"
                     placeholder={p.transfer ? t("placeholderTransfer") : t("placeholderWelcome")}
                     onChange={(e) => W(e.target.value)}
+                    onPaste={handlePaste}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                         e.preventDefault();
@@ -2415,7 +2468,7 @@ export function Workspace({
           </div>
         ) : (
           <>
-            <div className={"panes n" + size}>{visible.map(i => <Pane key={p.id + i} {...{ i, p, size, run, open: M, focus: target, setFocus: T, configure, skill, fill: suggestion, reveal, quickHandoff, lib, single, notify, codexCatalog: codexCatalog.data, agyCatalog: agyCatalog.data, claudeCatalog: claudeCatalog.data, hideQuick: dismissed.starterQuick, onDismissQuick: () => dismiss("starterQuick"), onForward: forwardToOther, onScheduleRetry: scheduleRetryAtReset, scheduledRetry, retryCountdownLabel, onCancelRetry: () => setScheduledRetry(null) }} />)}</div>
+            <div className={"panes n" + size}>{visible.map(i => <Pane key={p.id + i} {...{ i, p, size, run, open: M, focus: target, setFocus: T, configure, skill, fill: suggestion, reveal, quickHandoff, lib, single, notify, codexCatalog: codexCatalog.data, agyCatalog: agyCatalog.data, claudeCatalog: claudeCatalog.data, hideQuick: dismissed.starterQuick, onDismissQuick: () => dismiss("starterQuick"), onForward: forwardToOther, onScheduleRetry: scheduleRetryAtReset, scheduledRetry, retryCountdownLabel, onCancelRetry: () => setScheduledRetry(null), onPreviewImage, readFile: read }} />)}</div>
             <div className="composeWrap">
               <div className="composer">
                 {!single && (
@@ -2630,6 +2683,32 @@ export function Workspace({
                     </div>
                   );
                 })()}
+                {!!imageAttachments.length && (
+                  <div className="composerMediaStrip">
+                    {imageAttachments.slice(-6).map((imgPath: string) => {
+                      const src = mediaUrl(p.id, imgPath, "local", p.updated);
+                      const baseName = imgPath.split("/").at(-1) || imgPath;
+                      return (
+                        <button
+                          type="button"
+                          key={imgPath}
+                          className="composerMediaThumb"
+                          title={imgPath}
+                          onClick={() =>
+                            onPreviewImage?.({
+                              src,
+                              title: baseName,
+                              downloadName: baseName,
+                            })
+                          }
+                        >
+                          <img src={src} alt={baseName} />
+                          <span>{baseName}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 <textarea
                   ref={input}
                   maxLength={25000}
@@ -2637,6 +2716,7 @@ export function Workspace({
                   aria-label="输入任务"
                   placeholder={t("placeholderChat")}
                   onChange={(e) => W(e.target.value)}
+                  onPaste={handlePaste}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                       e.preventDefault();

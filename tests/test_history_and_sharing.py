@@ -1644,6 +1644,182 @@ class HistoryAndSharingTests(unittest.IsolatedAsyncioTestCase):
                 )
                 self.assertEqual(claims_bad.status_code, 400)
 
+    async def test_media_serving_upload_security_and_native_cli_image_harvesting(self):
+        import base64
+        from backend.agents import _extract_media_items
+
+        connect = sqlite3.connect
+        headers = {"Host": "127.0.0.1:8765", "Origin": URL}
+        img_headers = {"Host": "127.0.0.1:8765", "Sec-Fetch-Site": "same-origin"}
+        # Minimal valid 1x1 PNG bytes
+        png_bytes = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=="
+        )
+        svg_text = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><rect width="120" height="60" fill="#142D28"/></svg>'
+
+        shared = self.home.parent / "shared-media-dir"
+        shared.mkdir(exist_ok=True)
+        (shared / "chart.png").write_bytes(png_bytes)
+        (shared / "secret.py").write_text("print('no')\n", encoding="utf-8")
+
+        with patch(
+            "backend.storage.sqlite3.connect",
+            lambda *args: connect(*args, check_same_thread=False),
+        ):
+            app = create_app(self.home)
+            with TestClient(app, base_url=URL) as client:
+                client.post("/session", headers={**headers, "X-Research-Client": "1"})
+                created = client.post(
+                    "/api/create",
+                    headers=headers,
+                    json={"name": "图片展示测试", "kind": "general"},
+                ).json()
+                pid = created["id"]
+                sp = client.post(
+                    "/api/set_shared_path",
+                    headers=headers,
+                    json={"pid": pid, "path": str(shared)},
+                )
+                self.assertEqual(sp.status_code, 200, sp.text)
+
+                # 1. Write an SVG via workspace write and serve via GET /api/media without Origin header (like <img>)
+                w = client.post(
+                    "/api/write",
+                    headers=headers,
+                    json={"pid": pid, "path": "notes/cover.svg", "text": svg_text, "old": ""},
+                )
+                self.assertEqual(w.status_code, 200, w.text)
+
+                m_svg = client.get(
+                    f"/api/media?pid={pid}&path=notes/cover.svg&scope=auto",
+                    headers=img_headers,
+                )
+                self.assertEqual(m_svg.status_code, 200)
+                self.assertEqual(m_svg.headers["content-type"], "image/svg+xml")
+                self.assertIn("sandbox", m_svg.headers.get("content-security-policy", ""))
+                self.assertIn("default-src 'none'", m_svg.headers.get("content-security-policy", ""))
+                self.assertIn(b"<svg", m_svg.content)
+
+                # 2. Serve shared directory PNG via /api/media
+                m_shared = client.get(
+                    f"/api/media?pid={pid}&path=chart.png&scope=shared",
+                    headers=img_headers,
+                )
+                self.assertEqual(m_shared.status_code, 200)
+                self.assertEqual(m_shared.headers["content-type"], "image/png")
+                self.assertEqual(m_shared.content, png_bytes)
+
+                # 3. Security blocks: cross-site Sec-Fetch-Site, traversal, non-image extension, missing cookie
+                self.assertEqual(
+                    client.get(
+                        f"/api/media?pid={pid}&path=notes/cover.svg",
+                        headers={"Host": "127.0.0.1:8765", "Sec-Fetch-Site": "cross-site"},
+                    ).status_code,
+                    403,
+                )
+                self.assertEqual(
+                    client.get(
+                        f"/api/media?pid={pid}&path=../secret.py",
+                        headers=img_headers,
+                    ).status_code,
+                    403,
+                )
+                self.assertEqual(
+                    client.get(
+                        f"/api/media?pid={pid}&path=secret.py&scope=shared",
+                        headers=img_headers,
+                    ).status_code,
+                    403,
+                )
+                self.assertEqual(
+                    TestClient(app, base_url=URL)
+                    .get(
+                        f"/api/media?pid={pid}&path=notes/cover.svg",
+                        headers=img_headers,
+                    )
+                    .status_code,
+                    403,
+                )
+
+                # 4. Upload binary PNG via /api/upload_media (and verify auto-dedup on second upload)
+                b64_png = base64.b64encode(png_bytes).decode()
+                u1 = client.post(
+                    "/api/upload_media",
+                    headers=headers,
+                    json={"pid": pid, "name": "shot.png", "mime": "image/png", "data_base64": "data:image/png;base64," + b64_png},
+                )
+                self.assertEqual(u1.status_code, 200, u1.text)
+                self.assertEqual(u1.json()["uploaded_path"], "inputs/shot.png")
+
+                u2 = client.post(
+                    "/api/upload_media",
+                    headers=headers,
+                    json={"pid": pid, "name": "shot.png", "mime": "image/png", "data_base64": b64_png},
+                )
+                self.assertEqual(u2.status_code, 200, u2.text)
+                self.assertEqual(u2.json()["uploaded_path"], "inputs/shot-2.png")
+
+                # 5. /api/read and /api/shared_read recognize binary PNG cleanly without UTF-8 failure
+                r_bin = client.post(
+                    "/api/read",
+                    headers=headers,
+                    json={"pid": pid, "path": "inputs/shot.png"},
+                ).json()
+                self.assertTrue(r_bin["is_image"])
+                self.assertTrue(r_bin["binary"])
+
+                r_sh = client.post(
+                    "/api/shared_read",
+                    headers=headers,
+                    json={"pid": pid, "path": "chart.png"},
+                ).json()
+                self.assertTrue(r_sh["is_image"])
+                self.assertTrue(r_sh["binary"])
+
+                # 6. Verify large binary PNG (>300 KB) does NOT trip direct_mode text limit AND native media_items harvest into notes/
+                big_png = png_bytes + (b"\x00" * 350_000)
+                app.state.engine.store.put_bytes(app.state.engine.store.projects[pid], "inputs/large.png", big_png)
+                captured_prompts = []
+
+                async def fake_run(agent_self, prompt_text):
+                    captured_prompts.append(prompt_text)
+                    agent_self.sid = "img-session-1"
+                    agent_self._record_media(
+                        {"type": "image", "mimeType": "image/png", "data": b64_png, "name": "generated-plot.png"}
+                    )
+                    return "已为你绘制封面与示例图。"
+
+                with patch("backend.engine.Agent.run", new=fake_run):
+                    c = client.post(
+                        "/api/chat",
+                        headers=headers,
+                        json={"pid": pid, "slots": [0], "text": "帮我画张图"},
+                    )
+                    self.assertEqual(c.status_code, 200, c.text)
+                    for _ in range(80):
+                        st_now = client.post("/api/state", headers=headers, json={"pid": pid}).json()
+                        if not st_now["active"]:
+                            break
+                        await asyncio.sleep(0.05)
+
+                self.assertEqual(st_now["error"], "")
+                self.assertTrue(captured_prompts and "[本地图片附件]" in captured_prompts[0])
+                self.assertIn("notes/generated-plot.png", st_now["files"])
+                assist_logs = [m for m in st_now["logs"][0] if m["kind"] == "assistant"]
+                self.assertTrue(assist_logs and "![generated-plot.png](notes/generated-plot.png)" in assist_logs[-1]["text"])
+
+                # 7. Verify protocol extractor covers ACP resource_link, Codex imageGeneration, and Claude base64 image blocks
+                extracted = []
+                _extract_media_items(
+                    [
+                        {"type": "resource_link", "uri": "file:///tmp/demo.png", "mimeType": "image/png", "name": "demo.png"},
+                        {"type": "image", "source": {"type": "base64", "media_type": "image/webp", "data": b64_png}},
+                        {"type": "imageGeneration", "result": {"image_path": "/tmp/codex-gen.png"}},
+                    ],
+                    extracted,
+                )
+                self.assertEqual(len(extracted), 3)
+
 
 if __name__ == "__main__":
     unittest.main()
