@@ -26,11 +26,16 @@ React 工作台 ── 受保护的 HTTP / WebSocket ── FastAPI
 | backend/lab.py | 可复现的离线示例和结构化数字核查 |
 | backend/literature.py | 用户主动发起的 Crossref 文献检索与 DOI 去重 |
 
-## 通用任务和研究项目
+## 通用任务和研究项目（统一工作台主骨架 + 可组合科研覆盖层）
 
-通用项目以空步骤列表开始。四个窗格分别保存客户端、模型、角色和 Skill ID。发送目标决定这一轮调用哪些窗格。「仅下一条」在独立会话里覆盖默认选择，不取用原会话 ID。「转交」把已选答复作为材料附加给目标窗格。项目内文本预先生成快照，旧输出默认不传入。步骤之间以输出文件交接。
+系统按软件工程中的单一职责（SRP）、正交性（Orthogonality）、单一事实来源（SSOT）与组合优于重复（Composition over Duplication）原则重构，消除通用任务与 Auto-Research 之间的双套代码与能力割裂：
 
-研究项目维持原来的评测、冻结、证据和终审要求。旧数据加载时自动补全项目类型和空 Skill 列表。不会迁移或移动旧研究文件。演示项目不触发模型。
+1. **统一主骨架（Workbench Backbone）**：所有项目（`kind="general"` 与 `kind="research"`）共享同一套前端壳层（`Workspace.tsx` + 统一 `Pane`）与后端能力总线（`server.py` + `engine.py`）。无论通用任务还是真实研究项目，四个窗格的 `p["panes"][0..3]` 均为客户端（Codex / Antigravity / Claude Code）、模型 ID、推理档位（Effort）、角色与技能列表的唯一事实来源，并统一享有共享工作目录、Git Worktree 隔离、三级权限策略、Harness 工程模式、文件差异预览与一键回滚、多栏实时共享上下文（增量水位线同步）、底部多栏直选胶囊与一键转交。
+2. **可组合科研覆盖层（Composable Research Overlay）**：科研专属流程不再另起一整套独立顶栏与侧栏，而是通过 `ResearchOverlay.tsx` 以插件式覆盖层组合到统一壳层中：
+   - 顶部紧凑 7 阶段横向进度条（`ResearchPipelineBar`），支持点击任意阶段展开阶段详情、查看产物、重置至此或单步运行；
+   - 科研欢迎/任务书提示与 3 个人工闸门确认卡（`ResearchBanners`）；
+   - 右侧可折叠 5 标签页审查抽屉（`ResearchInspector`：产物树、draft/main 变更 diff、实验棘轮指标图、结论与数字溯源、运行账本）。
+3. **双向同步与科研严谨性不变量**：在研究项目中调整窗格的 Codex / Antigravity 模型或推理档位时，自动与 `p["settings"]` 双向同步，确保自动流水线与侧边直聊一致；同时严格保留科研不变量——`eval/`、`inputs/` 与 `candidate.py` 冻结哈希校验、`runs/`/`handoffs/`/`reviews/`/`claims.md`/`decisions.md` 只读保护、独立审查生成 `reviews/*.md` 证据文件，以及 `draft → main` 人工终审后手动合入。演示项目不触发真实模型。
 
 客户端通过 skills/list 返回本次可发现的技能。服务端将登记的文件路径转换为稳定 ID，拒绝未登记的选择。Codex 原生调用把 skill 条目和任务文本放在同一个回合。指令模式读取选中的正文并传给客户端，不安装插件。官方账户、连接器和本机依赖仍由原客户端管理。
 

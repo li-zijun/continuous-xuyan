@@ -438,7 +438,7 @@ class Store:
         general = kind == "general"
         bound_dir = (
             validate_shared_dir(shared_path, self.home)
-            if general and shared_path
+            if shared_path
             else ""
         )
         cfg = (

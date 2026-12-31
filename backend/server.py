@@ -245,15 +245,15 @@ def create_app(home=DATA, port=8765):
                 engine.save(target_p, "history_injected", {"slot": slot})
                 return {**state(target_p), "focus_slot": slot}
             if action == "set_shared_context":
-                if not general:
-                    raise ValueError("仅支持通用任务")
+                if act:
+                    raise ValueError("请等待当前任务结束后再切换多栏共享模式")
                 p["shared_context"] = bool(b.get("shared_context", True))
                 engine.save(
                     p, "shared_context_updated", {"shared_context": p["shared_context"]}
                 )
                 return state(p)
             if action == "sync_pane_context":
-                if not general or act:
+                if act:
                     raise ValueError("只能在空闲的对话中同步窗格上下文")
                 engine.sync_pane_context(p, int(b["from_slot"]), int(b["to_slot"]))
                 return state(p)
@@ -267,7 +267,7 @@ def create_app(home=DATA, port=8765):
                 engine.save(p, "pending_context_cleared", {"slot": i})
                 return state(p)
             if action == "fork_session":
-                if not general or act:
+                if act:
                     raise ValueError("请等待当前任务结束后再新建分支")
                 i = int(b.get("slot", 0))
                 await engine.branch_session(
@@ -296,8 +296,8 @@ def create_app(home=DATA, port=8765):
                 )
                 return state(next_p)
             if action == "set_shared_path":
-                if not general or act:
-                    raise ValueError("只能在空闲的通用任务中调整共享目录")
+                if act:
+                    raise ValueError("只能在空闲时调整共享目录")
                 raw = str(b.get("path") or "").strip()
                 new_dir = validate_shared_dir(raw, st.home) if raw else ""
                 old_dir = p.get("shared_path", "")
@@ -320,7 +320,7 @@ def create_app(home=DATA, port=8765):
                 return state(p)
             if action == "shared_read":
                 shared_dir = p.get("shared_path", "")
-                if not general or not shared_dir:
+                if not shared_dir:
                     raise ValueError("当前任务未绑定共享目录")
                 resolved = validate_shared_dir(shared_dir, st.home)
                 return {"text": read_shared(resolved, b["path"])}
@@ -379,8 +379,8 @@ def create_app(home=DATA, port=8765):
                     doctor_cache["at"] = now
                 return doctor_cache["data"]
             if action == "set_permission":
-                if not general or act:
-                    raise ValueError("只能在空闲的通用任务中切换权限级别")
+                if act:
+                    raise ValueError("只能在空闲时切换权限级别")
                 perm = str(b.get("permission") or "").strip()
                 if perm not in ("readonly", "confirm", "auto"):
                     raise ValueError("不支持的权限级别")
@@ -389,8 +389,8 @@ def create_app(home=DATA, port=8765):
                     engine.save(p, "permission_changed", {"permission": perm})
                 return state(p)
             if action == "set_worktree_mode":
-                if not general or act:
-                    raise ValueError("只能在空闲的通用任务中调整工作副本模式")
+                if act:
+                    raise ValueError("只能在空闲时调整工作副本模式")
                 raw_mode = b.get("mode", b.get("enabled", "auto"))
                 p["worktree_mode"] = normalize_worktree_mode(raw_mode)
                 engine.save(p, "worktree_mode_changed", {"mode": p["worktree_mode"]})
@@ -405,7 +405,7 @@ def create_app(home=DATA, port=8765):
                     )
                 }
             if action == "worktree_apply":
-                if not general or act or not p.get("shared_path"):
+                if act or not p.get("shared_path"):
                     raise ValueError("当前不可合入工作副本")
                 i = int(b["slot"])
                 if i not in range(4):
@@ -437,7 +437,7 @@ def create_app(home=DATA, port=8765):
                 engine.save(p, "worktree_applied", {"slot": i, "count": len(applied)})
                 return state(p)
             if action == "worktree_discard":
-                if not general or act:
+                if act:
                     raise ValueError("请先暂停任务再清理工作副本")
                 i = int(b["slot"])
                 if i not in range(4):
@@ -453,13 +453,16 @@ def create_app(home=DATA, port=8765):
                 )
                 return state(p)
             if action == "align_effort":
-                if not general or act:
-                    raise ValueError("只能在空闲的通用任务中对齐推理档位")
+                if act:
+                    raise ValueError("只能在空闲时对齐推理档位")
                 slots = sorted(set(map(int, b.get("slots") or [0, 1])))
                 eff = normalize_effort(b.get("effort", ""))
                 for i in slots:
                     if i in range(4):
                         p["panes"][i]["effort"] = eff
+                        prov = p["panes"][i].get("provider", "")
+                        if not general and prov in ("codex", "antigravity"):
+                            p["settings"][prov + "_effort"] = eff
                 engine.save(p, "effort_aligned", {"slots": slots, "effort": eff})
                 return state(p)
             if action == "retry":
@@ -469,8 +472,8 @@ def create_app(home=DATA, port=8765):
                 engine.retry(p, i)
                 return state(p)
             if action == "set_harness":
-                if not general or act:
-                    raise ValueError("只能在空闲的通用任务中切换 Harness 模式")
+                if act:
+                    raise ValueError("只能在空闲时切换 Harness 模式")
                 mode = str(b.get("mode") or "").strip()
                 if mode and mode not in HARNESS_PHASES:
                     raise ValueError("不支持的 Harness 阶段")
@@ -490,7 +493,7 @@ def create_app(home=DATA, port=8765):
                 if i not in range(4) or i in act or "pipe" in act or p["demo"]:
                     raise ValueError("当前窗格不可配置")
                 old = p["panes"][i]
-                who = b.get("provider", old["provider"]) if general else ROLES[i]
+                who = b.get("provider", old["provider"])
                 if who not in ("codex", "antigravity", "claude"):
                     raise ValueError("不支持的客户端")
                 skills = [
@@ -501,15 +504,9 @@ def create_app(home=DATA, port=8765):
                 ]
                 new = dict(
                     provider=who,
-                    model=clean(b.get("model", old["model"])).strip()[:120]
-                    if general
-                    else "",
-                    effort=normalize_effort(b.get("effort", old.get("effort", "")))
-                    if general
-                    else "",
-                    role=clean(b.get("role", old["role"])).strip()[:4000]
-                    if general
-                    else "",
+                    model=clean(b.get("model", old["model"])).strip()[:120],
+                    effort=normalize_effort(b.get("effort", old.get("effort", ""))),
+                    role=clean(b.get("role", old["role"])).strip()[:4000],
                     skills=skills,
                 )
                 if i in engine.active(p) or "pipe" in engine.active(p):
@@ -519,6 +516,9 @@ def create_app(home=DATA, port=8765):
                     explicit_reset = bool(b.get("reset_session"))
                     carry_ctx = bool(b.get("carry_context", True))
                     p["panes"][i] = new
+                    if not general and i in (0, 1) and who in ("codex", "antigravity"):
+                        p["settings"][who] = new["model"]
+                        p["settings"][who + "_effort"] = new["effort"]
                     pm = p.setdefault("pane_meta", default_pane_meta())[i]
                     if provider_changed or explicit_reset:
                         prior_ctx = (
@@ -600,8 +600,8 @@ def create_app(home=DATA, port=8765):
                 if not slots or any(i not in range(4) or i in act for i in slots):
                     raise ValueError("目标窗格不可用")
                 overrides = b.get("overrides", {})
-                if not isinstance(overrides, dict) or (overrides and not general):
-                    raise ValueError("临时 Skill 仅适用于通用任务")
+                if not isinstance(overrides, dict):
+                    raise ValueError("临时 Skill 参数无效")
                 for i in slots:
                     if str(i) in overrides:
                         await engine.catalog.resolve(overrides[str(i)])
@@ -612,9 +612,7 @@ def create_app(home=DATA, port=8765):
                 harness_mode = b.get("harness")
                 if harness_mode is not None:
                     harness_mode = str(harness_mode).strip()
-                    if harness_mode and (
-                        not general or harness_mode not in HARNESS_PHASES
-                    ):
+                    if harness_mode and harness_mode not in HARNESS_PHASES:
                         raise ValueError("不支持的 Harness 模式")
                 fresh_map = b.get("fresh", {})
                 if isinstance(fresh_map, bool):
@@ -637,7 +635,7 @@ def create_app(home=DATA, port=8765):
                         harness=harness_mode,
                         fresh_context=bool(fresh_map[str(i)])
                         if has_fresh_key
-                        else (False if general else None),
+                        else False,
                         multi_active=len(slots) > 1,
                         visible_slots=visible_slots,
                     )
@@ -650,10 +648,10 @@ def create_app(home=DATA, port=8765):
                     for x in p["logs"][i]
                     if x["id"] == b["message"] and x["kind"] == "assistant"
                 )
-                target = int(b.get("target", i ^ 1)) if general else i ^ 1
+                target = int(b.get("target", i ^ 1))
                 if target == i or target not in range(4):
                     raise ValueError("请选择其他窗格")
-                task = clean(b.get("text", "")).strip()[:25000] if general else ""
+                task = clean(b.get("text", "")).strip()[:25000]
                 keep_ctx = b.get("keep_context")
                 if keep_ctx is None:
                     keep_ctx = False
@@ -735,6 +733,13 @@ def create_app(home=DATA, port=8765):
                         conf.get(key + "_effort", p["settings"].get(key + "_effort", ""))
                     )
                 p["settings"].update(up)
+                # Single source of truth: keep pane model/effort in sync with research settings
+                if not general:
+                    for pane_cfg in p["panes"]:
+                        prov = pane_cfg.get("provider", "")
+                        if prov in ROLES[:2]:
+                            pane_cfg["model"] = up[prov]
+                            pane_cfg["effort"] = up[prov + "_effort"]
                 engine.save(p, "settings")
             elif action == "read":
                 return {"text": st.read(p, b["path"])}

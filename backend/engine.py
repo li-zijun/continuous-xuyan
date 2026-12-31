@@ -460,10 +460,14 @@ class Engine:
         multi_active=False,
         shared_ctx="",
         shared_max_at=0.0,
+        direct=False,
     ):
         general = p["kind"] == "general"
+        # Unified backbone: direct chats (free chat or research side-chat) share ONE capability set;
+        # only fixed research pipeline stages keep their frozen read-only evidence prompts.
+        direct_mode = general or direct
         pane = p["panes"][i]
-        who = pane["provider"] if general else ROLES[i]
+        who = pane["provider"]
         s = self.store
         if p["demo"]:
             for j in range(0, len(mock), 14):
@@ -471,7 +475,7 @@ class Engine:
                 self.emit(p, i, "stream", mock[: j + 14])
             self.finish(p, i, mock)
             return mock
-        active_harness = harness if (general and harness in HARNESS_PHASES) else ""
+        active_harness = harness if (direct_mode and harness in HARNESS_PHASES) else ""
         chosen_skills = list(pane["skills"] if skill_ids is None else skill_ids)
         if active_harness:
             phase_meta = HARNESS_PHASES[active_harness]
@@ -481,11 +485,11 @@ class Engine:
             if h_skill_id and h_skill_id not in chosen_skills:
                 chosen_skills = ([h_skill_id] + chosen_skills)[:8]
         native, skill_text, labels = await self.catalog.prepare(who, chosen_skills)
-        if general and p.get("permission", "confirm") == "readonly":
+        if direct_mode and p.get("permission", "confirm") == "readonly":
             review = True
         shared_dir = None
         active_wt = None
-        if general and p.get("shared_path"):
+        if direct_mode and p.get("shared_path"):
             try:
                 shared_dir = validate_shared_dir(p["shared_path"], s.home)
             except ValueError as exc:
@@ -501,8 +505,8 @@ class Engine:
                     active_wt = None
         effective_shared = active_wt["path"] if active_wt else shared_dir
         pm = p.setdefault("pane_meta", default_pane_meta())[i]
-        pending_ctx = pm.get("pending_context", "").strip() if (general and solo) else ""
-        merged_ctx_parts = [x for x in (pending_ctx, shared_ctx.strip() if general else "") if x]
+        pending_ctx = pm.get("pending_context", "").strip() if (direct_mode and solo) else ""
+        merged_ctx_parts = [x for x in (pending_ctx, shared_ctx.strip() if direct_mode else "") if x]
         merged_ctx = "\n\n".join(merged_ctx_parts)
         tree = s.tree(p, uid())
         folder = tree / s.base(p).name
@@ -521,12 +525,13 @@ class Engine:
                 if (effort is not None and effort != "")
                 else (
                     pane.get("effort", "")
-                    if general
-                    else p["settings"].get(who + "_effort", "")
+                    or ("" if general else p["settings"].get(who + "_effort", ""))
                 )
             )
             chosen_model = (
-                (model or pane["model"]) if general else p["settings"][who]
+                model
+                or pane.get("model", "")
+                or ("" if general else p["settings"].get(who, ""))
             )
             a = Agent(
                 who,
@@ -549,12 +554,18 @@ class Engine:
                 )
             if labels:
                 self.emit(p, i, "tool", "本轮 Skill · " + "、".join(labels))
-            if general:
+            if direct_mode:
                 included = {}
                 current = {
                     x.get("output") for x in p["stages"] if x["status"] == "done"
                 }
+                research_budget = 0
                 for name in files(folder):
+                    if not general and not (
+                        name == "brief.md"
+                        or name.startswith(("notes/", "inputs/", "literature/"))
+                    ):
+                        continue
                     if (
                         name.startswith("outputs/")
                         and name not in current
@@ -563,9 +574,16 @@ class Engine:
                         continue
                     f = safe(folder, name)
                     if f.stat().st_size > 300000:
+                        if not general:
+                            continue
                         raise Failure(f"{name} 超过 300 KB，请先精简文件")
-                    included[name] = clean(f.read_text(errors="replace"))
-                if sum(map(len, included.values())) > 120000:
+                    body_text = clean(f.read_text(errors="replace"))
+                    if not general:
+                        if research_budget + len(body_text) > 90000:
+                            continue
+                        research_budget += len(body_text)
+                    included[name] = body_text
+                if general and sum(map(len, included.values())) > 120000:
                     raise Failure("工作区材料合计超过 12 万字，请精简或新建任务")
                 if effective_shared:
                     listing = shared_files(effective_shared, limit=80)
@@ -634,6 +652,11 @@ class Engine:
                 else:
                     prompt = (
                         f"按用户指定语言回答，默认中文。{constraints}不得访问授权目录外的敏感文件、凭据或对外提交。{harness_rule}\n"
+                        + (
+                            "你正在协助一个自动研究项目，研究任务书与研究材料见下方工作区原文。区分模拟与实测，不得捕造引用或结果。\n"
+                            if not general
+                            else ""
+                        )
                         + ("角色和偏好：" + pane["role"] + "\n" if pane["role"] else "")
                         + shared_block
                         + ctx_block
@@ -721,14 +744,15 @@ class Engine:
             text = await a.run(skill_text + prompt)
             if solo:
                 p["sessions"][i] = a.sid
-                if general and pending_ctx:
+                if direct_mode and pending_ctx:
                     pm["pending_context"] = ""
                     pm["context_label"] = ""
-                if general and shared_max_at > float(pm.get("synced_at") or 0.0):
+                if direct_mode and shared_max_at > float(pm.get("synced_at") or 0.0):
                     pm["synced_at"] = shared_max_at
             if (
                 not general
                 and not solo
+                and not direct
                 and any(
                     x in text.lower()
                     for x in (
@@ -824,11 +848,7 @@ class Engine:
                     if slot == "pipe"
                     else slot
                 )
-                who_err = getattr(e, "who", "") or (
-                    p["panes"][target]["provider"]
-                    if p["kind"] == "general"
-                    else ROLES[target]
-                )
+                who_err = getattr(e, "who", "") or p["panes"][target]["provider"]
                 detail = {
                     "kind": kind,
                     "who": who_err,
@@ -939,10 +959,10 @@ class Engine:
             general = p["kind"] == "general"
             shared_ctx, shared_max_at = (
                 self.collect_shared_pane_context(p, i, siblings, cutoff=turn_cutoff)
-                if (general and source is None and not use_fresh and siblings)
+                if (source is None and not use_fresh and siblings)
                 else ("", 0.0)
             )
-            if general and source is not None and keep_context and source_at > 0:
+            if source is not None and keep_context and source_at > 0:
                 shared_max_at = max(shared_max_at, float(source_at))
             self.emit(p, i, "user", text)
             prompt = text
@@ -954,20 +974,20 @@ class Engine:
                 self.emit(p, i, "tool", "本条使用临时技能 · 延续当前对话上下文")
             elif use_fresh:
                 self.emit(p, i, "tool", "独立新语境 · 本条不带历史上下文（保留原会话）")
-            perm = p.get("permission", "confirm") if general else "confirm"
+            perm = p.get("permission", "confirm")
             active_harness = (
                 (p.get("harness", "") if harness is None else harness)
-                if general and (source is None or keep_context)
+                if (source is None or keep_context)
                 else ""
             )
-            forward_keep = bool(general and source is not None and keep_context)
+            forward_keep = bool(source is not None and keep_context)
             review_only = (
                 (source is not None and not forward_keep)
                 or bool(readonly_override)
                 or active_harness == "review"
                 or perm == "readonly"
             )
-            if general and source is not None:
+            if source is not None and (general or forward_keep):
                 if forward_keep:
                     self.emit(p, i, "tool", "已将转发内容带入当前会话上下文")
                     prompt += "\n以下是来自另一窗格的参考内容：\n" + encode(source)
@@ -982,14 +1002,13 @@ class Engine:
             if not review_only and (source is None or forward_keep):
                 pm_cur = p.setdefault("pane_meta", default_pane_meta())[i]
                 is_native_direct = bool(
-                    general
-                    and p["sessions"][i]
+                    p["sessions"][i]
                     and pm_cur.get("native_mode") == "native"
                     and source is None
                 )
                 if not is_native_direct:
                     prompt += "\n如需创建或修改文本文件，请仅用如下形式建议一份完整文件，系统按权限策略预览或确认后代写。路径相对项目文件夹，禁止使用工具写入：\n```file:notes/example.md\n文件正文\n```"
-                    if general and p.get("shared_path"):
+                    if p.get("shared_path"):
                         prompt += "\n如需修改已共享目录中的文件，请使用相对共享目录的路径：\n```shared:path/to/file.py\n完整文件正文\n```"
             mock = "这是离线演示，未调用模型。已收到你的消息。可以运行上方流程，或新建「真实研究」项目使用官方客户端。"
             if source is not None:
@@ -1009,6 +1028,7 @@ class Engine:
                     multi_active=multi_active,
                     shared_ctx=shared_ctx,
                     shared_max_at=shared_max_at,
+                    direct=(source is None or forward_keep),
                 )
                 if source is not None and not forward_keep:
                     if general:
@@ -1080,7 +1100,7 @@ class Engine:
                             ("已自动写入 " if perm == "auto" else "已写入 ") + name,
                             meta={"change_id": cid, "path": name, "scope": "workspace"},
                         )
-                    if general and p.get("shared_path"):
+                    if p.get("shared_path"):
                         shared_dir = validate_shared_dir(
                             p["shared_path"], self.store.home
                         )

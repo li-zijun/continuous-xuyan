@@ -1275,7 +1275,6 @@ class HistoryAndSharingTests(unittest.IsolatedAsyncioTestCase):
         async def fake_run(agent_self, prompt):
             captured.append((0 if agent_self.who == "codex" else 1, prompt))
             reply = f"reply-from-{agent_self.who}-#{len(captured)}"
-            await agent_self.emit("assistant", reply)
             agent_self.sid = f"sid-{agent_self.who}"
             return reply
 
@@ -1385,6 +1384,265 @@ class HistoryAndSharingTests(unittest.IsolatedAsyncioTestCase):
                 cur = wait_idle()
                 self.assertEqual(len(captured), 5)
                 self.assertIn("reply-from-codex-#3", captured[4][1])
+
+    async def test_research_unified_backbone_capabilities(self):
+        import time as _time
+
+        connect = sqlite3.connect
+        captured: list[tuple[str, str, str, str]] = []
+
+        async def fake_run(agent_self, prompt):
+            captured.append(
+                (agent_self.who, agent_self.model, agent_self.effort, prompt)
+            )
+            reply = f"reply-from-{agent_self.who}-#{len(captured)}"
+            agent_self.sid = f"sid-{agent_self.who}-{len(captured)}"
+            return reply
+
+        headers = {"Host": "127.0.0.1:8765", "Origin": URL}
+        with (
+            tempfile.TemporaryDirectory() as ext_dir,
+            patch(
+                "backend.storage.sqlite3.connect",
+                lambda *args: connect(*args, check_same_thread=False),
+            ),
+            patch("backend.skills.native", new=AsyncMock(return_value=[])),
+            patch("backend.engine.Agent.run", new=fake_run),
+        ):
+            ext_path = Path(ext_dir)
+            (ext_path / "notes.txt").write_text("shared-research-corpus", encoding="utf-8")
+
+            app = create_app(self.home)
+            with TestClient(app, base_url=URL) as client:
+                self.assertEqual(
+                    client.post(
+                        "/session", headers={**headers, "X-Research-Client": "1"}
+                    ).status_code,
+                    200,
+                )
+                st = client.post(
+                    "/api/create",
+                    headers=headers,
+                    json={
+                        "kind": "research",
+                        "demo": False,
+                        "name": "Unified Research Backbone",
+                        "brief": "Evaluate selective abstention calibration across seeds.",
+                    },
+                ).json()
+                pid = st["id"]
+                self.assertEqual(st["kind"], "research")
+                self.assertTrue(st["shared_context"])
+
+                def wait_idle():
+                    for _ in range(80):
+                        cur = client.post(
+                            "/api/state", headers=headers, json={"pid": pid}
+                        ).json()
+                        if not cur["active"]:
+                            return cur
+                        _time.sleep(0.05)
+                    self.fail("Research task did not become idle")
+
+                # 1. Discover a bundled skill and configure slot 0 -> Claude Code + model + effort + skill
+                sk = client.post("/api/skills", headers=headers, json={"pid": pid}).json()
+                plan_skill = next(
+                    x["id"] for x in sk["items"] if x["name"] == "harness-plan"
+                )
+                r0 = client.post(
+                    "/api/pane",
+                    headers=headers,
+                    json={
+                        "pid": pid,
+                        "slot": 0,
+                        "provider": "claude",
+                        "model": "claude-sonnet-4-6",
+                        "effort": "high",
+                        "skills": [plan_skill],
+                    },
+                )
+                self.assertEqual(r0.status_code, 200)
+                st0 = r0.json()
+                self.assertEqual(st0["panes"][0]["provider"], "claude")
+                self.assertEqual(st0["panes"][0]["model"], "claude-sonnet-4-6")
+                self.assertEqual(st0["panes"][0]["effort"], "high")
+                self.assertEqual(st0["panes"][0]["skills"], [plan_skill])
+
+                # Configure slot 1 -> Antigravity custom model & effort; verify bidirectional settings sync
+                r1 = client.post(
+                    "/api/pane",
+                    headers=headers,
+                    json={
+                        "pid": pid,
+                        "slot": 1,
+                        "provider": "antigravity",
+                        "model": "gemini-helium",
+                        "effort": "xhigh",
+                    },
+                )
+                self.assertEqual(r1.status_code, 200)
+                st1 = r1.json()
+                self.assertEqual(st1["panes"][1]["model"], "gemini-helium")
+                self.assertEqual(st1["panes"][1]["effort"], "xhigh")
+                self.assertEqual(st1["settings"]["antigravity"], "gemini-helium")
+                self.assertEqual(st1["settings"]["antigravity_effort"], "xhigh")
+
+                # 2. Shared directory bind & read on research project
+                sp = client.post(
+                    "/api/set_shared_path",
+                    headers=headers,
+                    json={"pid": pid, "path": str(ext_path)},
+                )
+                self.assertEqual(sp.status_code, 200)
+                self.assertTrue(sp.json()["shared_exists"])
+                self.assertIn("notes.txt", sp.json()["shared_files"])
+                sr = client.post(
+                    "/api/shared_read",
+                    headers=headers,
+                    json={"pid": pid, "path": "notes.txt"},
+                )
+                self.assertEqual(sr.status_code, 200)
+                self.assertEqual(sr.json()["text"], "shared-research-corpus")
+
+                # 3. Permission, Worktree mode, Harness, Align Effort, Shared Context all work on research
+                for action, payload, key, expect in [
+                    ("set_permission", {"permission": "readonly"}, "permission", "readonly"),
+                    ("set_permission", {"permission": "confirm"}, "permission", "confirm"),
+                    ("set_worktree_mode", {"mode": "always"}, "worktree_mode", "always"),
+                    ("set_worktree_mode", {"mode": "auto"}, "worktree_mode", "auto"),
+                    ("set_harness", {"mode": "plan"}, "harness", "plan"),
+                    ("set_harness", {"mode": ""}, "harness", ""),
+                ]:
+                    res = client.post(
+                        f"/api/{action}",
+                        headers=headers,
+                        json={"pid": pid, **payload},
+                    )
+                    self.assertEqual(res.status_code, 200, action)
+                    self.assertEqual(res.json()[key], expect)
+
+                al = client.post(
+                    "/api/align_effort",
+                    headers=headers,
+                    json={"pid": pid, "slots": [0, 1], "effort": "high"},
+                )
+                self.assertEqual(al.status_code, 200)
+                self.assertEqual(al.json()["panes"][0]["effort"], "high")
+                self.assertEqual(al.json()["panes"][1]["effort"], "high")
+                self.assertEqual(al.json()["settings"]["antigravity_effort"], "high")
+
+                # 4. Live multi-pane shared context in direct chat on research (slot 0 runs Claude!)
+                client.post(
+                    "/api/chat",
+                    headers=headers,
+                    json={
+                        "pid": pid,
+                        "slots": [0],
+                        "visible_slots": [0, 1],
+                        "text": "RESEARCH_CLAUDE_TURN_1",
+                    },
+                )
+                cur = wait_idle()
+                self.assertEqual(len(captured), 1)
+                self.assertEqual(captured[0][:3], ("claude", "claude-sonnet-4-6", "high"))
+
+                client.post(
+                    "/api/chat",
+                    headers=headers,
+                    json={
+                        "pid": pid,
+                        "slots": [1],
+                        "visible_slots": [0, 1],
+                        "text": "RESEARCH_AGY_FOLLOWUP",
+                    },
+                )
+                cur = wait_idle()
+                self.assertEqual(len(captured), 2)
+                self.assertEqual(captured[1][0], "antigravity")
+                self.assertIn("多栏实时共享上下文", captured[1][3])
+                self.assertIn("RESEARCH_CLAUDE_TURN_1", captured[1][3])
+                self.assertIn("reply-from-claude-#1", captured[1][3])
+
+                # Blind isolation toggle stops cross-pane sharing
+                off = client.post(
+                    "/api/set_shared_context",
+                    headers=headers,
+                    json={"pid": pid, "shared_context": False},
+                )
+                self.assertEqual(off.status_code, 200)
+                self.assertFalse(off.json()["shared_context"])
+                client.post(
+                    "/api/chat",
+                    headers=headers,
+                    json={
+                        "pid": pid,
+                        "slots": [0],
+                        "visible_slots": [0, 1],
+                        "text": "RESEARCH_BLIND_TURN",
+                    },
+                )
+                cur = wait_idle()
+                self.assertEqual(len(captured), 3)
+                self.assertNotIn("多栏实时共享上下文", captured[2][3])
+                self.assertNotIn("RESEARCH_AGY_FOLLOWUP", captured[2][3])
+
+                # 5. Review: keep_context=True (1-click handoff) vs keep_context=False (independent review file)
+                client.post(
+                    "/api/set_shared_context",
+                    headers=headers,
+                    json={"pid": pid, "shared_context": True},
+                )
+                slot0_assist = [m for m in cur["logs"][0] if m["kind"] == "assistant"][-1]
+                client.post(
+                    "/api/review",
+                    headers=headers,
+                    json={
+                        "pid": pid,
+                        "slot": 0,
+                        "target": 1,
+                        "message": slot0_assist["id"],
+                        "text": "直接接着分析",
+                        "keep_context": True,
+                        "readonly": False,
+                    },
+                )
+                cur = wait_idle()
+                self.assertEqual(len(captured), 4)
+                self.assertIn("reply-from-claude-#3", captured[3][3])
+                self.assertFalse(any(f.startswith("reviews/") for f in cur["files"]))
+
+                client.post(
+                    "/api/review",
+                    headers=headers,
+                    json={
+                        "pid": pid,
+                        "slot": 0,
+                        "target": 1,
+                        "message": slot0_assist["id"],
+                        "text": "独立只读审查",
+                        "keep_context": False,
+                        "readonly": True,
+                    },
+                )
+                cur = wait_idle()
+                self.assertEqual(cur["error"], "")
+                self.assertEqual(len(captured), 5)
+                self.assertTrue(any(f.startswith("reviews/") for f in cur["files"]))
+                self.assertGreaterEqual(len(cur["run_ledger"]), 5)
+
+                # 6. Research-only invariants remain protected
+                wf_bad = client.post(
+                    "/api/workflow",
+                    headers=headers,
+                    json={"pid": pid, "steps": []},
+                )
+                self.assertEqual(wf_bad.status_code, 400)
+                claims_bad = client.post(
+                    "/api/write",
+                    headers=headers,
+                    json={"pid": pid, "path": "claims.md", "text": "tampered", "old": ""},
+                )
+                self.assertEqual(claims_bad.status_code, 400)
 
 
 if __name__ == "__main__":

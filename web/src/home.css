@@ -287,25 +287,33 @@ html.mac-app .workdesk.noRail .deskTop {
   font-size: 13px;
   gap: 8px;
 }
-.taskDelBtn {
+.taskRow:has(.taskDelBtn):hover > button:first-child {
+  padding-right: 32px;
+}
+.taskList button.taskDelBtn {
   position: absolute;
   right: 4px;
-  width: 24px;
-  height: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px !important;
+  height: 24px !important;
+  justify-content: center !important;
   padding: 0 !important;
   min-height: 0 !important;
+  margin: 0 !important;
   border-radius: 6px;
   color: var(--muted);
   opacity: 0;
   pointer-events: none;
-  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  z-index: 2;
 }
 .taskRow:hover .taskDelBtn,
 .taskDelBtn:focus-visible {
   opacity: 1;
   pointer-events: auto;
 }
-.taskDelBtn:hover {
+.taskList button.taskDelBtn:hover {
   color: var(--error) !important;
   background: color-mix(in srgb, var(--error) 12%, var(--panel)) !important;
 }
@@ -2997,4 +3005,307 @@ button.handoff.primary:hover:not(:disabled) {
 }
 button.handoff.subtle {
   opacity: 0.85;
+}
+
+/* Unified Workbench + Composable Auto-Research Overlay (Apple HIG) */
+.taskResearchTag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--tint);
+  color: var(--accent);
+}
+.taskResearchTag.demo {
+  background: var(--sand);
+  color: var(--warn);
+}
+.researchModeBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.researchModeBadge.live {
+  background: var(--tint);
+  color: var(--accent);
+  border: 0.5px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.researchModeBadge.demo {
+  background: var(--sand);
+  color: var(--warn);
+  border: 0.5px solid var(--warnline);
+}
+.researchDesk .deskMain {
+  padding-inline: clamp(14px, 1.8vw, 26px);
+}
+.deskTop .timing {
+  padding: 4.5px 10px;
+  border-radius: 9px;
+  background: var(--soft);
+  border: 0.5px solid var(--line);
+  font-size: 12px;
+  font-weight: 540;
+  flex-shrink: 0;
+}
+.deskTop .icon.on {
+  background: var(--tint);
+  color: var(--accent);
+}
+.deskBodyWrap {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  gap: 12px;
+  overflow: hidden;
+}
+.deskStageCol {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+.researchDrawer {
+  width: clamp(270px, 22vw, 330px);
+  flex-shrink: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 0.5px solid var(--line);
+  border-radius: 15px;
+  box-shadow: var(--shadow), var(--edge);
+  overflow: hidden;
+}
+.researchDrawer .files {
+  border-left: none;
+  background: transparent;
+  flex: 1;
+  min-height: 0;
+}
+.researchDrawer .tabs {
+  min-height: 42px;
+  padding: 0 8px;
+  background: color-mix(in srgb, var(--side-solid) 65%, transparent);
+}
+.researchDrawer .tabs button {
+  height: 41px;
+  font-size: 12.5px;
+  padding: 0 6px;
+}
+.researchDrawer .fhead {
+  margin: 10px 10px 4px 12px;
+}
+.researchDrawer .branch {
+  padding: 9px 12px;
+  background: color-mix(in srgb, var(--side-solid) 55%, transparent);
+}
+
+/* Horizontal 7-Stage Composable Pipeline Bar */
+.researchPipeWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.researchPipeBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--side-solid) 82%, transparent);
+  backdrop-filter: saturate(160%) blur(16px);
+  -webkit-backdrop-filter: saturate(160%) blur(16px);
+  border: 0.5px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.researchPipeSteps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.researchPipeSteps::-webkit-scrollbar {
+  display: none;
+}
+.researchStagePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 29px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 520;
+  color: var(--sub);
+  background: var(--panel);
+  border: 0.5px solid var(--line);
+  flex-shrink: 0;
+}
+.researchStagePill .pipeStepIdx {
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 10.5px;
+  font-weight: 650;
+  background: var(--soft);
+  color: var(--muted);
+}
+.researchStagePill .pipeStepIdx svg {
+  width: 11px;
+  height: 11px;
+}
+.researchStagePill .pipeLock {
+  width: 11px;
+  height: 11px;
+  color: var(--muted);
+  opacity: 0.72;
+}
+.researchStagePill.done .pipeStepIdx {
+  background: var(--ok-tint);
+  color: var(--ok);
+}
+.researchStagePill.running {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: var(--tint);
+  color: var(--accent);
+}
+.researchStagePill.running .pipeStepIdx {
+  background: var(--accent2);
+  color: #ffffff;
+}
+.researchStagePill.gate {
+  border-color: var(--warnline);
+  background: var(--sand);
+  color: var(--warn);
+}
+.researchStagePill.current,
+.researchStagePill.selected {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--line));
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 620;
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.researchStagePill.selected .pipeStepIdx {
+  background: var(--accent2);
+  color: #ffffff;
+}
+.researchPipeQuick {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.researchPipeQuick button {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 520;
+  color: var(--sub);
+  background: var(--panel);
+  border: 0.5px solid var(--line);
+  gap: 5px;
+}
+.researchPipeQuick button svg {
+  width: 13.5px;
+  height: 13.5px;
+  color: var(--accent);
+}
+.researchPipeQuick button:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+}
+.researchStageActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 0.5px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+  box-shadow: var(--shadow);
+  flex-wrap: wrap;
+}
+.stageActMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+.stageActBtns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stageActBtns .light {
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.pipeQuickBtn {
+  height: 29px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 580;
+  color: var(--accent);
+  background: var(--tint);
+  border: 0.5px solid color-mix(in srgb, var(--accent) 36%, var(--line));
+  gap: 5px;
+}
+.pipeQuickBtn svg {
+  width: 13px;
+  height: 13px;
+}
+.pipeQuickBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.researchFootMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.researchFootMeta svg {
+  width: 12.5px;
+  height: 12.5px;
+}
+
+@media (max-width: 1280px) {
+  .researchDesk .deskTop .timing span {
+    display: none;
+  }
+  .researchDesk .viewSwitch button {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+  .researchPipeQuick button span {
+    display: none;
+  }
+  .researchDrawer {
+    width: 262px;
+  }
 }

@@ -57,7 +57,14 @@ import { DoctorModal, type DoctorReport } from "./Doctor"
 import { ChangesModal } from "./Changes"
 import { AppleSelect } from "./AppleSelect"
 import { LANGUAGES, useI18n, type LangCode } from "./i18n"
-import { History,PanelLeftClose,CircleHelp,GraduationCap,Compass,Puzzle,FilePlus,PanelRight,MoreHorizontal,Waypoints,SquareTerminal,FolderInput,MousePointer2,Split,FileUp,Info,Layers3,Command,CornerDownLeft,ChevronUp,Menu,Share2,SlidersHorizontal,X,Globe,Lock,Activity,ExternalLink,Clock,FolderGit2,Trash2 } from "lucide-react"
+import {
+  ResearchPipelineBar,
+  ResearchBanners,
+  RESEARCH_STAGES,
+  RESEARCH_OUTPUT,
+  fmtDuration,
+} from "./ResearchOverlay";
+import { History,PanelLeftClose,PanelRightClose,PanelRightOpen,GitBranch,GitMerge,Clock3,CircleHelp,GraduationCap,Compass,Puzzle,FilePlus,PanelRight,MoreHorizontal,Waypoints,SquareTerminal,FolderInput,MousePointer2,Split,FileUp,Info,Layers3,Command,CornerDownLeft,ChevronUp,Menu,Share2,SlidersHorizontal,X,Globe,Lock,Activity,ExternalLink,Clock,FolderGit2,Trash2 } from "lucide-react"
 import {
   effortDesc,
   effortQuotaHint,
@@ -1048,20 +1055,27 @@ export function Workspace({
   H,
   loading,
   openFile,
-  Pane,modal,Brand,
+  Pane,
+  modal,
+  Brand,
+  elapsed = 0,
+  isRunning = false,
+  configureSettings,
+  ResearchInspector,
 }) {
   const { lang, setLang, t } = useI18n();
-  const draftKey="yx.draft."+p.id
+  const isResearch = p.kind === "research";
+  const draftKey = "yx.draft." + p.id;
   const [size, S] = useState(() => {
       const saved = Number(localStorage["yx.size." + p.id]);
       if ([1, 2, 4].includes(saved)) return saved;
-      return p.transfer?.dual ? 2 : 1;
+      return isResearch || p.transfer?.dual ? 2 : 1;
     }),
     [target, T] = useState(() => {
       const savedSize = Number(localStorage["yx.size." + p.id]);
       const initSize = [1, 2, 4].includes(savedSize)
         ? savedSize
-        : p.transfer?.dual
+        : isResearch || p.transfer?.dual
           ? 2
           : 1;
       const savedSlot = sessionStorage["yx.slot." + p.id];
@@ -1072,25 +1086,49 @@ export function Workspace({
       }
       return initSize > 1 ? -1 : 0;
     }),
-    [text, W] = useState(()=>sessionStorage.getItem(draftKey)||""),
-    [tour,setTour]=useState(false),[guided,setGuided]=useState(!!localStorage.yxTourDone),
+    [text, W] = useState(() => sessionStorage.getItem(draftKey) || ""),
+    [tour, setTour] = useState(false),
+    [guided, setGuided] = useState(!!localStorage.yxTourDone),
     [once, U] = useState<Record<number, string[] | undefined>>({}),
     [fresh, setFresh] = useState<Record<number, boolean>>({}),
     [doctor, setDoctor] = useState<DoctorReport | null>(null),
     [doctorBusy, setDoctorBusy] = useState(false),
-    [scheduledRetry, setScheduledRetry] = useState<{ slot: number; targetAt: number } | null>(null),
+    [scheduledRetry, setScheduledRetry] = useState<{
+      slot: number;
+      targetAt: number;
+    } | null>(null),
     [retryTick, setRetryTick] = useState(Date.now()),
-    [rail, R] = useState(true);
-  const input = useRef<HTMLTextAreaElement>(null),attachment=useRef<HTMLInputElement>(null),
+    [rail, R] = useState(true),
+    [selectedStageIdx, setSelectedStageIdx] = useState(-1),
+    [showInspector, setShowInspector] = useState(true);
+  const input = useRef<HTMLTextAreaElement>(null),
+    attachment = useRef<HTMLInputElement>(null),
     prevActiveRef = useRef<number>(p.active.length),
     active = !!p.active.length,
     pipe = p.active.includes("pipe");
   const visible =
-      size === 1 ? [target < 0 ? 0 : target] : Array.from({ length: size }, (_, i) => i),
+      size === 1
+        ? [target < 0 ? 0 : target]
+        : Array.from({ length: size }, (_, i) => i),
     group = target === -1;
-  const single = size===1, home=single&&!p.logs[target < 0 ? 0 : target]?.length&&!active&&!p.pending.length
+  const single = size === 1,
+    home =
+      !isResearch &&
+      single &&
+      !p.logs[target < 0 ? 0 : target]?.length &&
+      !active &&
+      !p.pending.length;
   const current = p.stages[p.idx],
-    gate = current?.status === "gate";
+    gate = current?.status === "gate",
+    complete = isResearch && p.idx === p.stages.length;
+  const onGate = (ok: boolean) => {
+    setSelectedStageIdx(-1);
+    void run("gate", { idx: p.idx, ok });
+  };
+  const startResearchPipeline = () => {
+    setSelectedStageIdx(-1);
+    void run("start");
+  };
   const skill = (i) =>
     M({
       type: "skills",
@@ -1206,7 +1244,8 @@ export function Workspace({
     W((x) => (x ? x + "\n" + body : body));
     input.current?.focus();
   };
-  const tasks = [...p.projects].filter((x) => x.kind === "general").sort((a,b)=>(b.updated||0)-(a.updated||0));
+  const tasks = [...p.projects].sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  const generalCount = tasks.filter((x) => x.kind === "general").length;
   const activeSlot=group?0:Math.max(0,target)
   const selected=p.panes[activeSlot]
   const codexCatalog=useProviderModels(api,"codex")
@@ -1488,7 +1527,7 @@ export function Workspace({
   const reversibleCount = (p.file_history || []).filter((x) => !x.rolled_back).length;
   const dirtyWtCount = (p.worktrees || []).filter((x) => x.dirty).length;
   return (
-    <div className={"workdesk "+(rail?"":"noRail ")+(single?" monoDesk":" multiDesk")+(home?" welcomeDesk":"")}>
+    <div className={"workdesk "+(rail?"":"noRail ")+(single?" monoDesk":" multiDesk")+(home?" welcomeDesk":"")+(isResearch?" researchDesk":"")}>
       {rail&&<aside className="deskRail">
       <div className="deskBrand" title={`${t("brand")} · ${t("motto")} · ${t("mottoEn")}`}>
         <img src={brandURL} alt=""/>
@@ -1507,51 +1546,66 @@ export function Workspace({
         <button onClick={()=>go("skills")}><Puzzle/>{t("skillLibrary")}</button>
         <button onClick={()=>go("files")}><FolderOpen/>{t("projectFiles")}{(attachments.length>0||p.shared_path)&&<small>{p.shared_path?t("sharedDir"):attachments.length}</small>}</button>
         <button onClick={openChanges}><RotateCcw/>{t("changesRollback")}{(reversibleCount>0||dirtyWtCount>0)&&<small>{reversibleCount+dirtyWtCount}</small>}</button>
-        <button onClick={()=>go("research")}><FlaskConical/>{t("autoResearch")}</button>
+        <button className={isResearch ? "activeNav" : ""} onClick={()=>go("research")}><FlaskConical/>{t("autoResearch")}</button>
       </nav>
       <div className="sectionTitle">{t("recentTasks")}</div>
       <div className="taskList">
-        {tasks.map((x) => (
-          <div className={"taskRow " + (p.id === x.id ? "selected" : "")} key={x.id}>
-            <button
-              className={p.id === x.id ? "selected" : ""}
-              title={
-                x.shared_path
-                  ? `${displayTaskName(x.name)}\n${t("sharedDir")}：${x.shared_path}`
-                  : displayTaskName(x.name)
-              }
-              onClick={() => changeProject(x.id)}
-            >
-              <MessageSquare />
-              <span>{displayTaskName(x.name)}</span>
-              <div className="grow" />
-              {x.harness && <span className="taskHarnessTag">H</span>}
-              {x.shared_path && <span className="taskPathTag">{t("sharedDir")}</span>}
-              {x.status === "running" && <i className="dot green" />}
-              {x.status === "gate" && <i className="dot amber" />}
-            </button>
-            {tasks.length > 1 && x.status !== "running" && (
+        {tasks.map((x) => {
+          const canDelete =
+            x.status !== "running" && (x.kind === "research" || generalCount > 1);
+          return (
+            <div className={"taskRow " + (p.id === x.id ? "selected" : "")} key={x.id}>
               <button
-                type="button"
-                className="taskDelBtn"
-                title="删除此对话"
-                aria-label={"删除 " + displayTaskName(x.name)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  M({
-                    type: "confirm",
-                    title: "删除对话「" + displayTaskName(x.name) + "」？",
-                    body: "仅删除研序本地的界面记录，不会删除原 Codex / Antigravity 历史或你的共享目录文件。",
-                    yes: () =>
-                      run("delete_project", { target_pid: x.id }, "已删除本地对话记录"),
-                  });
-                }}
+                className={p.id === x.id ? "selected" : ""}
+                title={
+                  x.shared_path
+                    ? `${displayTaskName(x.name)}\n${t("sharedDir")}：${x.shared_path}`
+                    : displayTaskName(x.name)
+                }
+                onClick={() => changeProject(x.id)}
               >
-                <Trash2 />
+                {x.kind === "research" ? <FlaskConical /> : <MessageSquare />}
+                <span>{displayTaskName(x.name)}</span>
+                <div className="grow" />
+                {x.kind === "research" && (
+                  <span className={"taskResearchTag " + (x.demo ? "demo" : "live")}>
+                    {x.demo ? "示例" : "研"}
+                  </span>
+                )}
+                {x.harness && <span className="taskHarnessTag">H</span>}
+                {x.shared_path && <span className="taskPathTag">{t("sharedDir")}</span>}
+                {x.status === "running" && <i className="dot green" />}
+                {x.status === "gate" && <i className="dot amber" />}
               </button>
-            )}
-          </div>
-        ))}
+              {canDelete && (
+                <button
+                  type="button"
+                  className="taskDelBtn"
+                  title={x.kind === "research" ? "删除此研究项目" : "删除此对话"}
+                  aria-label={"删除 " + displayTaskName(x.name)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    M({
+                      type: "confirm",
+                      title:
+                        (x.kind === "research" ? "删除研究项目「" : "删除对话「") +
+                        displayTaskName(x.name) +
+                        "」？",
+                      body:
+                        x.kind === "research"
+                          ? "将移除该研究项目的本地草稿目录与任务记录，不会影响绑定的外部共享目录或原 Codex / Antigravity / Claude 历史。"
+                          : "仅删除研序本地的界面记录，不会删除原 Codex / Antigravity / Claude 历史或你的共享目录文件。",
+                      yes: () =>
+                        run("delete_project", { target_pid: x.id }, "已删除本地记录"),
+                    });
+                  }}
+                >
+                  <Trash2 />
+                </button>
+              )}
+            </div>
+          );
+        })}
       </div>
       {!guided&&<button className="tourInvite" onClick={startGuide}><span><Compass/></span><div><b>{t("tourTitle")}</b><small>{t("tourSub")}</small></div><div className="grow"/><ChevronRight/></button>}
       <nav className="deskSupport">
@@ -1600,6 +1654,11 @@ export function Workspace({
         <div className="deskTop">
         {!rail&&<button className="icon" title="展开侧栏" onClick={()=>R(true)}><PanelLeft/></button>}
         <button className="nameTask" title="重命名任务" onClick={()=>M({type:"rename",title:"重命名任务",name:p.name})}><h2>{displayTaskName(p.name)}</h2><PenLine/></button>
+        {isResearch && (
+          <span className={"researchModeBadge " + (p.demo ? "demo" : "live")}>
+            {p.demo ? "离线示例" : "Auto-Research"}
+          </span>
+        )}
         <div className="grow"/>
         <AppleSelect
           ariaLabel="文件权限级别"
@@ -1630,11 +1689,103 @@ export function Workspace({
           ]}
         />
         <div className="viewSwitch">{[Square,Columns2,Grid2X2].map((I,j)=><button key={j} title={[1,2,4][j]+" 个窗格"} aria-pressed={size===[1,2,4][j]} onClick={()=>layout([1,2,4][j])}><I/>{[t("singlePane"),t("dualCompare"),t("quadPane")][j]}</button>)}</div>
-        <button className="flowOpen" disabled={!p.stages.length&&active} onClick={flow}><Workflow/>{t("workflow")}{p.stages.length?" "+p.idx+"/"+p.stages.length:""}</button>
+        {!isResearch && (
+          <button className="flowOpen" disabled={!p.stages.length&&active} onClick={flow}><Workflow/>{t("workflow")}{p.stages.length?" "+p.idx+"/"+p.stages.length:""}</button>
+        )}
+        {isResearch && (
+          <>
+            <button
+              type="button"
+              className="timing"
+              onClick={configureSettings}
+              title="已用时间 / 总时长预算"
+            >
+              <Clock3 />
+              {fmtDuration(elapsed)} <span>/ {p.settings.total_timeout_min} 分</span>
+            </button>
+            {active ? (
+              <button type="button" className="stop" onClick={() => run("pause")}>
+                <Pause />
+                {t("pause")}
+              </button>
+            ) : complete ? (
+              <button
+                type="button"
+                className="solid"
+                disabled={p.merged}
+                onClick={() =>
+                  M({
+                    type: "confirm",
+                    title: "将研究草稿合入 main",
+                    body: "确认已经查看变更？仅更新此项目的本地 main，不会发布到网络。",
+                    yes: () => run("merge", {}, "已合入本地 main"),
+                  })
+                }
+              >
+                <GitMerge />
+                {p.merged ? "已合并" : "合并草稿"}
+              </button>
+            ) : gate && current ? (
+              <button
+                type="button"
+                className="solid"
+                onClick={() => read(RESEARCH_OUTPUT[current.id] || "brief.md")}
+              >
+                <FileText />
+                查看待审稿
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="solid"
+                disabled={loading || !online}
+                onClick={startResearchPipeline}
+              >
+                <Play />
+                {p.status === "idle" && p.idx === 0 ? "运行流程" : "继续运行"}
+              </button>
+            )}
+            {isRunning && (
+              <button
+                type="button"
+                className="stop"
+                onClick={() => run("stop", {}, "已停止所有项目中的任务")}
+              >
+                <Square />
+                全部停止
+              </button>
+            )}
+            <button
+              type="button"
+              className={"icon " + (showInspector ? "on" : "")}
+              title={showInspector ? "收起产物与证据面板" : "展开产物与证据面板"}
+              aria-pressed={showInspector}
+              onClick={() => setShowInspector((v) => !v)}
+            >
+              {showInspector ? <PanelRightClose /> : <PanelRightOpen />}
+            </button>
+          </>
+        )}
         <button className="icon" onClick={openFlowMap} title={t("flowMap")}><Waypoints/></button>
         <button className="icon" onClick={openGuide} title={t("guide")+"（⌘/）"}><CircleHelp/></button>
-        {active&&<button className="stop" onClick={()=>run("pause")}><Pause/>{t("pause")}</button>}
+        {!isResearch && active&&<button className="stop" onClick={()=>run("pause")}><Pause/>{t("pause")}</button>}
         </div>
+        {isResearch && (
+          <ResearchPipelineBar
+            {...{
+              p,
+              selectedStageIdx,
+              setSelectedStageIdx,
+              active,
+              read,
+              run,
+              M,
+              configureSettings,
+            }}
+          />
+        )}
+        <div className={"deskBodyWrap" + (isResearch && showInspector ? " withDrawer" : "")}>
+        <div className="deskStageCol">
         {p.harness&&(
           <div className="harnessBar" role="region" aria-label="Harness 工程模式">
             <span className="harnessTitle"><ShieldCheck/>Harness</span>
@@ -1651,9 +1802,11 @@ export function Workspace({
                 </button>
               ))}
             </div>
-            <button className="harnessFlowBtn" disabled={active} onClick={applyHarnessFlow}>
-              <Workflow/>{t("harnessApplyFlow")}
-            </button>
+            {!isResearch && (
+              <button className="harnessFlowBtn" disabled={active} onClick={applyHarnessFlow}>
+                <Workflow/>{t("harnessApplyFlow")}
+              </button>
+            )}
             <button className="harnessClose" disabled={active} onClick={()=>run("set_harness",{mode:""})}>{t("close")}</button>
           </div>
         )}
@@ -1679,7 +1832,7 @@ export function Workspace({
             <button disabled={active} onClick={openSharedPath}>管理</button>
           </div>
         )}
-        {effortMismatch && (
+        {!p.demo && effortMismatch && (
           <div className="alignBar" role="status">
             <SlidersHorizontal />
             <span>{t("effortMismatch", { summary: mismatchSummary })}</span>
@@ -1866,7 +2019,7 @@ export function Workspace({
             </div>
           </div>
         )}
-        {gate && (
+        {!isResearch && gate && (
           <div className="notice gateBox">
             <ShieldCheck />
             <b>{current.title} · 等待确认</b>
@@ -1890,6 +2043,20 @@ export function Workspace({
             ))}
           </div>
         )}
+        {isResearch && (
+          <ResearchBanners
+            {...{
+              p,
+              api,
+              active,
+              loading,
+              read,
+              M,
+              changeProject,
+              onGate,
+            }}
+          />
+        )}
         {p.pending.map((a) => (
           <div className="notice gateBox" key={a.id}>
             <ShieldCheck />
@@ -1912,10 +2079,12 @@ export function Workspace({
         {pipe && current && (
           <div className="inline runningLine">
             <span className="dot green" />
-            正在运行 · {current.title}
-            <button className="link" onClick={() => reveal(current.slot)}>
-              查看窗格 {"ABCD"[current.slot]}
-            </button>
+            正在运行 · {isResearch ? RESEARCH_STAGES[current.id] || current.id : current.title}
+            {!isResearch && (
+              <button className="link" onClick={() => reveal(current.slot)}>
+                查看窗格 {"ABCD"[current.slot]}
+              </button>
+            )}
           </div>
         )}
         {home ? (
@@ -2081,7 +2250,7 @@ export function Workspace({
           </div>
         ) : (
           <>
-            <div className={"panes n" + size}>{visible.map(i => <Pane key={p.id + i} {...{ i, p, size, run, open: M, focus: target, setFocus: T, configure, skill, fill: suggestion, reveal, quickHandoff, lib, single, notify, codexCatalog: codexCatalog.data, agyCatalog: agyCatalog.data, onForward: forwardToOther, onScheduleRetry: scheduleRetryAtReset, scheduledRetry, retryCountdownLabel, onCancelRetry: () => setScheduledRetry(null) }} />)}</div>
+            <div className={"panes n" + size}>{visible.map(i => <Pane key={p.id + i} {...{ i, p, size, run, open: M, focus: target, setFocus: T, configure, skill, fill: suggestion, reveal, quickHandoff, lib, single, notify, codexCatalog: codexCatalog.data, agyCatalog: agyCatalog.data, claudeCatalog: claudeCatalog.data, onForward: forwardToOther, onScheduleRetry: scheduleRetryAtReset, scheduledRetry, retryCountdownLabel, onCancelRetry: () => setScheduledRetry(null) }} />)}</div>
             <div className="composeWrap">
               <div className="composer">
                 {!single && (
@@ -2209,7 +2378,19 @@ export function Workspace({
                     <input ref={attachment} type="file" hidden disabled={active} onChange={e => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = "" }} />
                     <button className="addMaterial" title={t("bindDirFull")} disabled={active} onClick={openSharedPath}><Link2 /><span>{p.shared_path ? t("sharedDir") : t("bindDir")}</span></button>
                     <button className={"harnessBtn " + (p.harness ? "active" : "")} title={t("harnessMode")} disabled={active} onClick={toggleHarness}><ShieldCheck /><span>Harness</span></button>
-                    {!group && <button className={"chooseSkill " + (features.length ? "active" : "")} disabled={locked} onClick={() => skill(activeSlot)}><Puzzle /><span>{features.length ? t("skillCount", { n: features.length }) : t("chooseSkill")}</span><ChevronDown /></button>}
+                    {!group && <button className={"chooseSkill " + (features.length ? "active" : "")} disabled={locked || p.demo} onClick={() => skill(activeSlot)}><Puzzle /><span>{features.length ? t("skillCount", { n: features.length }) : t("chooseSkill")}</span><ChevronDown /></button>}
+                    {isResearch && !active && !gate && !complete && (
+                      <button
+                        type="button"
+                        className="pipeQuickBtn"
+                        disabled={loading || !online}
+                        title="按研究任务书推进当前自动化阶段"
+                        onClick={startResearchPipeline}
+                      >
+                        <Play />
+                        <span>{p.status === "idle" && p.idx === 0 ? "运行流程" : "继续阶段"}</span>
+                      </button>
+                    )}
                   </div>
                   <div className="composerSendGroup">
                     {!group &&
@@ -2222,7 +2403,7 @@ export function Workspace({
                         <AppleSelect
                           ariaLabel={t("effortPrefix", { label: "" })}
                           title={t("effortKeepNote")}
-                          disabled={locked}
+                          disabled={locked || p.demo}
                           menuAlign="right"
                           menuMinWidth={290}
                           className={
@@ -2259,11 +2440,11 @@ export function Workspace({
                         />
                       ))}
                     {single && (
-                      <button className="pickAssistant" title="更换助手、模型、推理等级或角色" disabled={locked} onClick={() => configure(activeSlot)}>
+                      <button className="pickAssistant" title={p.demo ? "离线示例使用固定模拟模型" : "更换助手、模型、推理等级或角色"} disabled={locked || p.demo} onClick={() => configure(activeSlot)}>
                         <Brand provider={selected.provider} />
-                        <span>{selected.model || who(selected.provider)}</span>
+                        <span>{p.demo ? "模拟" : selected.model || who(selected.provider)}</span>
                         {selected.provider === "codex" && codexQuota?.blocked && <i className="dot red" title={codexQuota.headline} />}
-                        <ChevronDown />
+                        {!p.demo && <ChevronDown />}
                       </button>
                     )}
                     <button className="send" aria-label={t("send")} title={t("send") + " (Enter)"} disabled={blocked || !text.trim()} onClick={send}><ArrowUp /></button>
@@ -2285,8 +2466,52 @@ export function Workspace({
           </>
         )}
         <div className="deskFoot">
-          {home?<button onClick={()=>history()}><History/>{t("footHistory")}<ArrowRight/></button>:single?<button onClick={()=>history({source:"yanxu",id:p.id})}><Share2/>{t("footRelayCurrent")}</button>:<button onClick={()=>guide("compare")}><CircleHelp/>{t("footCompareHelp")}</button>}
-          <span>{p.shared_path?t("footSharedNote"):t("footLocalNote")}</span>
+          {isResearch ? (
+            <>
+              <span className="researchFootMeta">
+                <GitBranch />
+                draft · {p.frozen ? "评测已冻结" : "评测未冻结"}
+                {p.usage > 0 ? ` · ${p.usage.toLocaleString()} tokens` : ""}
+              </span>
+              <span>
+                {p.demo
+                  ? "离线模拟 · 不消耗模型额度"
+                  : p.shared_path
+                    ? t("footSharedNote")
+                    : t("footLocalNote")}
+              </span>
+            </>
+          ) : (
+            <>
+              {home ? (
+                <button onClick={() => history()}>
+                  <History />
+                  {t("footHistory")}
+                  <ArrowRight />
+                </button>
+              ) : single ? (
+                <button onClick={() => history({ source: "yanxu", id: p.id })}>
+                  <Share2 />
+                  {t("footRelayCurrent")}
+                </button>
+              ) : (
+                <button onClick={() => guide("compare")}>
+                  <CircleHelp />
+                  {t("footCompareHelp")}
+                </button>
+              )}
+              <span>
+                {p.shared_path ? t("footSharedNote") : t("footLocalNote")}
+              </span>
+            </>
+          )}
+        </div>
+        </div>
+        {isResearch && showInspector && ResearchInspector && (
+          <div className="researchDrawer">
+            <ResearchInspector {...{ p, api, read, open: M, notify }} />
+          </div>
+        )}
         </div>
       </main>
       {tour&&<Walkthrough done={done} sample={()=>{done();show()}}/>}
