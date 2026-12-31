@@ -21,7 +21,6 @@ import {
   Loader2,
   LockKeyhole,
   PenLine,
-  Settings2,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -120,7 +119,6 @@ export function ResearchPipelineBar({
   read,
   run,
   M,
-  configureSettings,
 }: {
   p: any;
   selectedStageIdx: number;
@@ -129,7 +127,7 @@ export function ResearchPipelineBar({
   read: (path: string) => void;
   run: (action: string, body?: any, success?: string) => Promise<boolean>;
   M: (modal: any) => void;
-  configureSettings: () => void;
+  configureSettings?: () => void;
 }) {
   const sel = selectedStageIdx >= 0 ? p.stages[selectedStageIdx] : null;
   const selOut = sel ? RESEARCH_OUTPUT[sel.id] : "";
@@ -194,24 +192,6 @@ export function ResearchPipelineBar({
           >
             <BookOpen />
             <span>检索文献</span>
-          </button>
-          <button
-            type="button"
-            title="配置研究预算、审查轮数与默认模型"
-            onClick={configureSettings}
-          >
-            <Settings2 />
-            <span>预算</span>
-          </button>
-          <button
-            type="button"
-            title="切换研究项目或新建离线示例 / 真实研究"
-            onClick={() =>
-              M({ type: "researchList", title: "Auto-Research · 自动研究" })
-            }
-          >
-            <FlaskConical />
-            <span>切换/新建</span>
           </button>
         </div>
       </div>
@@ -302,6 +282,8 @@ export function ResearchBanners({
   M,
   changeProject,
   onGate,
+  welcomeDismissed = false,
+  onDismissWelcome,
 }: {
   p: any;
   api: (action: string, body?: any) => Promise<any>;
@@ -311,6 +293,8 @@ export function ResearchBanners({
   M: (modal: any) => void;
   changeProject: (id: string) => void;
   onGate: (ok: boolean) => void;
+  welcomeDismissed?: boolean;
+  onDismissWelcome?: () => void;
 }) {
   const demoProject = p.projects.find((x: any) => x.demo);
   const liveProject = p.projects.find(
@@ -319,7 +303,10 @@ export function ResearchBanners({
   const stage = p.stages[p.idx];
   const gate = stage?.status === "gate";
   const showWelcome =
-    !p.idx && !active && !p.logs.some((x: any[]) => x.length > 0);
+    !welcomeDismissed &&
+    !p.idx &&
+    !active &&
+    !p.logs.some((x: any[]) => x.length > 0);
 
   return (
     <>
@@ -379,6 +366,17 @@ export function ResearchBanners({
                 编辑任务书
               </button>
             </>
+          )}
+          {onDismissWelcome && (
+            <button
+              type="button"
+              className="icon bannerCloseBtn"
+              title="不再显示"
+              aria-label="关闭研究提示"
+              onClick={onDismissWelcome}
+            >
+              <X />
+            </button>
           )}
         </div>
       )}

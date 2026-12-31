@@ -28,9 +28,9 @@ const samples=[
  {icon:Mail,title:"起草一封邮件",subtitle:"把想法写成得体的回复",prompt:"给小林写一封简短、自然的改期邮件。交代原因，提出新时间，并给对方留出选择。",example:"周四下午的讨论和部门培训冲突了，我周五上午 10 点有空。",resultTitle:"关于本周讨论时间的调整",body:"小林，你好！\n\n周四下午的讨论和部门培训时间撞上了。我们改到周五上午 10 点方便吗？如果你那会儿有安排，也可以告诉我你方便的时间。\n\n谢谢！",next:"换掉收件人、时间和语气。研序只会生成草稿，发出前由你检查。"},
  {icon:ShieldCheck,harness:true,title:"用 Harness 做方案规划",subtitle:"拆解步骤、风险与验收标准",prompt:"进入 Harness 规划模式：把“给本地工作台增加一键备份功能”拆成实施计划，写明范围、验收标准和潜在风险，先不要改代码。",example:"项目数据保存在 data/ 目录下的 SQLite 和 workspace 文件夹。希望用户点一下就能导出完整备份包，且不能中断正在运行的任务。",resultTitle:"Harness 规划契约（spec + Plans）",rows:[["阶段","目标产物","验收标准"],["1. 安全校验","检查无活动任务再打包","运行中点击会提示先暂停"],["2. 原子导出","打包 SQLite 与工作区为 ZIP","解压后可完整恢复且不含临时锁文件"],["3. 独立审查","只读检查路径越界与脱敏","确保备份不含外部敏感目录"]],next:"开启底部「Harness」开关即可在真实项目里按 规划 → 执行 → 审查 → 同步 推进。"}
 ]
-export function Examples({show}){
+export function Examples({show,onDismiss}:{show:(i:number)=>void;onDismiss?:()=>void}){
  const { t } = useI18n()
- return <section className="tryit" aria-label={t("tryTitle")}><div className="tryLabel"><b>{t("tryTitle")}</b><span>{t("trySubtitle")}</span></div>
+ return <section className="tryit" aria-label={t("tryTitle")}><div className="tryLabel"><b>{t("tryTitle")}</b><span>{t("trySubtitle")}</span>{onDismiss&&<button type="button" className="tryCloseBtn" title="不再显示" aria-label="隐藏示例卡片" onClick={onDismiss}><X/></button>}</div>
  <div className="exampleGrid">{samples.map(({icon:I,harness},i)=><button key={i} className={harness?"harnessCard":""} onClick={()=>show(i)}><span className="exampleIcon"><I/></span><div><b>{t(`sample${i}Title`)}</b><small>{t(`sample${i}Sub`)}</small></div><ArrowUpRight/></button>)}</div></section>
 }
 export function Sample({index,insert}){

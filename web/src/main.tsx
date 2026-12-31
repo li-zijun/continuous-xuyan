@@ -189,6 +189,8 @@ function Pane(props: any) {
     codexCatalog,
     agyCatalog,
     claudeCatalog,
+    hideQuick,
+    onDismissQuick,
     onForward,
     onScheduleRetry,
     scheduledRetry,
@@ -263,9 +265,11 @@ function Pane(props: any) {
           <strong>{label}</strong>
           {!p.demo && <ChevronDown />}
         </button>
-        <span className="muted" title={p.demo ? "模拟" : pane.model}>
-          {p.demo ? "模拟" : pane.model || t("defaultModel")}
-        </span>
+        {(p.demo || pane.model) && (
+          <span className="muted" title={p.demo ? "模拟" : pane.model}>
+            {p.demo ? "模拟" : pane.model}
+          </span>
+        )}
         {!p.demo && (!modelMeta.known || modelMeta.efforts.length > 0) && (
           <button
             type="button"
@@ -369,7 +373,19 @@ function Pane(props: any) {
       >
         {!logs.length &&
           (!p.demo ? (
-            <Starter {...{ p, i, fill, skills: skill, lib, single, run }} />
+            <Starter
+              {...{
+                p,
+                i,
+                fill,
+                skills: skill,
+                lib,
+                single,
+                run,
+                hideQuick,
+                onDismissQuick,
+              }}
+            />
           ) : (
             <div className="empty">
               <div className="emptyico">

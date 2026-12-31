@@ -85,9 +85,18 @@ const harnessKeyMap: Record<(typeof harnessIds)[number], { label: string; short:
   release: { label: "harnessRelease", short: "harnessReleaseShort", desc: "harnessReleaseDesc" },
 };
 
-export function Starter({ i, p, fill, skills, lib, single, run }: any) {
+export function Starter({
+  i,
+  p,
+  fill,
+  single,
+  run,
+  hideQuick = false,
+  onDismissQuick,
+}: any) {
   const { lang } = useI18n();
   const isZh = lang === "zh-CN" || lang === "zh-TW";
+  const isResearch = p.kind === "research";
   const pane = p.panes[i],
     color =
       pane.provider === "codex"
@@ -104,8 +113,59 @@ export function Starter({ i, p, fill, skills, lib, single, run }: any) {
           ),
       )
     : undefined;
-  const examples =
-    i % 2
+  const examples = isResearch
+    ? i % 2
+      ? isZh
+        ? [
+            [
+              Table2,
+              "核查实验指标",
+              "请核查当前实验设计与评分脚本是否存在数据泄漏、评估偏差或遗漏基线。",
+            ],
+            [
+              PenLine,
+              "审校论文表述",
+              "请按顶会审稿标准检查核心主张是否有充分实验证据支撑，标出过度夸大的表述。",
+            ],
+          ]
+        : [
+            [
+              Table2,
+              "Audit eval metrics",
+              "Check the current evaluation design for data leakage, bias, or missing baselines.",
+            ],
+            [
+              PenLine,
+              "Critique claims",
+              "Check whether each headline claim is backed by experimental evidence and flag overstatements.",
+            ],
+          ]
+      : isZh
+        ? [
+            [
+              BookOpen,
+              "梳理核心文献",
+              "基于当前研究任务书，梳理最关键的相关工作脉络、主要局限与可切入的研究空白。",
+            ],
+            [
+              FlaskConical,
+              "设计消融对照",
+              "请为当前研究假设设计最小可复现的基线与消融实验对照方案，并说明评估指标。",
+            ],
+          ]
+        : [
+            [
+              BookOpen,
+              "Map related work",
+              "Summarize key prior work, limitations, and concrete research gaps for this brief.",
+            ],
+            [
+              FlaskConical,
+              "Design ablations",
+              "Propose a minimal reproducible baseline and ablation plan with clear evaluation metrics.",
+            ],
+          ]
+    : i % 2
       ? isZh
         ? [
             [
@@ -161,30 +221,42 @@ export function Starter({ i, p, fill, skills, lib, single, run }: any) {
       <div className="deskArt" aria-hidden="true">
         <div />
         <div />
-        {i % 2 ? <MessagesSquare /> : <SquarePen />}
+        {isResearch ? <FlaskConical /> : i % 2 ? <MessagesSquare /> : <SquarePen />}
       </div>
       <b>
         {pane.role
           ? isZh
             ? "已设定角色"
             : "Role configured"
-          : i % 2
-            ? isZh
-              ? "从另一个角度看看"
-              : "Compare from a second angle"
-            : isZh
-              ? "今天想完成什么？"
-              : "What shall we work on?"}
+          : isResearch
+            ? i % 2
+              ? isZh
+                ? "从另一视角复核"
+                : "Second-angle review"
+              : isZh
+                ? `开始与 ${who(pane.provider)} 协作`
+                : `Collaborate with ${who(pane.provider)}`
+            : i % 2
+              ? isZh
+                ? "从另一个角度看看"
+                : "Compare from a second angle"
+              : isZh
+                ? "今天想完成什么？"
+                : "What shall we work on?"}
       </b>
       <p>
         {pane.role ||
-          (i % 2
+          (isResearch
             ? isZh
-              ? "独立处理新任务，或同步左侧对话上下文一起分析。"
-              : "Work independently or sync context from the left pane to cross-check."
-            : isZh
-              ? "直接输入任务，或先挑选合适的技能。"
-              : "Describe your task below or attach a Skill before sending.")}
+              ? "在下方直接对话探索思路，或点击右上角「运行流程」推进自动研究。"
+              : "Chat directly below or run the automated research pipeline from the top bar."
+            : i % 2
+              ? isZh
+                ? "独立处理新任务，或同步左侧对话上下文一起分析。"
+                : "Work independently or sync context from the left pane to cross-check."
+              : isZh
+                ? "直接输入任务，或先挑选合适的技能。"
+                : "Describe your task below or attach a Skill before sending.")}
       </p>
       {donorSlot !== undefined && run && (
         p.shared_context !== false ? (
@@ -218,15 +290,30 @@ export function Starter({ i, p, fill, skills, lib, single, run }: any) {
           </button>
         )
       )}
-      <div className="quick">
-        {examples.map(([Icon, title, body]: any) => (
-          <button key={title} onClick={() => fill(i, body)}>
-            <Icon />
-            {title}
-            <ArrowUpRight />
-          </button>
-        ))}
-      </div>
+      {!hideQuick && (
+        <div className="quickWrap">
+          <div className="quick">
+            {examples.map(([Icon, title, body]: any) => (
+              <button key={title} onClick={() => fill(i, body)}>
+                <Icon />
+                {title}
+                <ArrowUpRight />
+              </button>
+            ))}
+          </div>
+          {onDismissQuick && (
+            <button
+              type="button"
+              className="quickDismissBtn"
+              title="不再显示快捷提示"
+              aria-label="隐藏快捷提示"
+              onClick={onDismissQuick}
+            >
+              <X />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -1100,7 +1187,31 @@ export function Workspace({
     [retryTick, setRetryTick] = useState(Date.now()),
     [rail, R] = useState(true),
     [selectedStageIdx, setSelectedStageIdx] = useState(-1),
-    [showInspector, setShowInspector] = useState(true);
+    [showInspector, setShowInspector] = useState(true),
+    [quotaBannerClosed, setQuotaBannerClosed] = useState(false),
+    [dismissed, setDismissed] = useState<Record<string, boolean>>(() => {
+      const readFlag = (k: string) => {
+        try {
+          return localStorage.getItem("yx.dismiss." + k) === "1";
+        } catch {
+          return false;
+        }
+      };
+      return {
+        effortAlign: readFlag("effortAlign"),
+        researchWelcome: readFlag("researchWelcome"),
+        researchDemoWelcome: readFlag("researchDemoWelcome"),
+        welcomeExamples: readFlag("welcomeExamples"),
+        sendNote: readFlag("sendNote"),
+        starterQuick: readFlag("starterQuick"),
+      };
+    });
+  const dismiss = (k: string) => {
+    try {
+      localStorage.setItem("yx.dismiss." + k, "1");
+    } catch {}
+    setDismissed((prev) => ({ ...prev, [k]: true }));
+  };
   const input = useRef<HTMLTextAreaElement>(null),
     attachment = useRef<HTMLInputElement>(null),
     prevActiveRef = useRef<number>(p.active.length),
@@ -1607,7 +1718,33 @@ export function Workspace({
           );
         })}
       </div>
-      {!guided&&<button className="tourInvite" onClick={startGuide}><span><Compass/></span><div><b>{t("tourTitle")}</b><small>{t("tourSub")}</small></div><div className="grow"/><ChevronRight/></button>}
+      {!guided && (
+        <div className="tourInviteWrap">
+          <button className="tourInvite" onClick={startGuide}>
+            <span><Compass /></span>
+            <div>
+              <b>{t("tourTitle")}</b>
+              <small>{t("tourSub")}</small>
+            </div>
+            <div className="grow" />
+            <ChevronRight />
+          </button>
+          <button
+            type="button"
+            className="icon tourCloseBtn"
+            title="不再显示"
+            aria-label="关闭快速入门提示"
+            onClick={() => {
+              setGuided(true);
+              try {
+                localStorage.yxTourDone = "1";
+              } catch {}
+            }}
+          >
+            <X />
+          </button>
+        </div>
+      )}
       <nav className="deskSupport">
       <button className="guideBtn" onClick={openGuide}><BookOpen/>{t("guide")}<div className="grow"/><kbd>⌘ /</kbd></button>
       </nav>
@@ -1832,7 +1969,7 @@ export function Workspace({
             <button disabled={active} onClick={openSharedPath}>管理</button>
           </div>
         )}
-        {!p.demo && effortMismatch && (
+        {!p.demo && effortMismatch && !dismissed.effortAlign && (
           <div className="alignBar" role="status">
             <SlidersHorizontal />
             <span>{t("effortMismatch", { summary: mismatchSummary })}</span>
@@ -1854,6 +1991,15 @@ export function Workspace({
                   {effortShort(lvl, lang)}
                 </button>
               ))}
+              <button
+                type="button"
+                className="icon bannerCloseBtn"
+                title="不再提示"
+                aria-label="关闭推理档位提示"
+                onClick={() => dismiss("effortAlign")}
+              >
+                <X />
+              </button>
             </div>
           </div>
         )}
@@ -1983,7 +2129,7 @@ export function Workspace({
             </div>
           </div>
         )}
-        {!p.error && selected.provider === "codex" && codexQuota?.blocked && (
+        {!p.error && selected.provider === "codex" && codexQuota?.blocked && !quotaBannerClosed && (
           <div className="notice quotaBanner" role="status">
             <div className="quotaText">
               <b>{codexQuota.headline}</b>
@@ -2015,6 +2161,15 @@ export function Workspace({
               >
                 <RefreshCw className={codexCatalog.loading ? "spin" : ""} />
                 {t("refresh")}
+              </button>
+              <button
+                type="button"
+                className="icon bannerCloseBtn"
+                title={t("close")}
+                aria-label="关闭额度提示"
+                onClick={() => setQuotaBannerClosed(true)}
+              >
+                <X />
               </button>
             </div>
           </div>
@@ -2054,6 +2209,11 @@ export function Workspace({
               M,
               changeProject,
               onGate,
+              welcomeDismissed: p.demo
+                ? dismissed.researchDemoWelcome
+                : dismissed.researchWelcome,
+              onDismissWelcome: () =>
+                dismiss(p.demo ? "researchDemoWelcome" : "researchWelcome"),
             }}
           />
         )}
@@ -2243,14 +2403,19 @@ export function Workspace({
                     </div>
                   </footer>
                 </div>
-                {!p.transfer && <Examples show={show} />}
+                {!p.transfer && !dismissed.welcomeExamples && (
+                  <Examples
+                    show={show}
+                    onDismiss={() => dismiss("welcomeExamples")}
+                  />
+                )}
                 {p.transfer && <div className="sendNote">已在本机创建独立任务。点击发送后，所选助手才会收到交接内容。</div>}
               </div>
             </div>
           </div>
         ) : (
           <>
-            <div className={"panes n" + size}>{visible.map(i => <Pane key={p.id + i} {...{ i, p, size, run, open: M, focus: target, setFocus: T, configure, skill, fill: suggestion, reveal, quickHandoff, lib, single, notify, codexCatalog: codexCatalog.data, agyCatalog: agyCatalog.data, claudeCatalog: claudeCatalog.data, onForward: forwardToOther, onScheduleRetry: scheduleRetryAtReset, scheduledRetry, retryCountdownLabel, onCancelRetry: () => setScheduledRetry(null) }} />)}</div>
+            <div className={"panes n" + size}>{visible.map(i => <Pane key={p.id + i} {...{ i, p, size, run, open: M, focus: target, setFocus: T, configure, skill, fill: suggestion, reveal, quickHandoff, lib, single, notify, codexCatalog: codexCatalog.data, agyCatalog: agyCatalog.data, claudeCatalog: claudeCatalog.data, hideQuick: dismissed.starterQuick, onDismissQuick: () => dismiss("starterQuick"), onForward: forwardToOther, onScheduleRetry: scheduleRetryAtReset, scheduledRetry, retryCountdownLabel, onCancelRetry: () => setScheduledRetry(null) }} />)}</div>
             <div className="composeWrap">
               <div className="composer">
                 {!single && (
@@ -2342,22 +2507,129 @@ export function Workspace({
                     </button>
                   </div>
                 )}
-                {(!!attachments.length || !!p.brief || !!p.shared_path || !group && (once[target] != null || !!fresh[target] || !!features.length || !!p.pane_meta?.[activeSlot]?.has_pending_context) || group && visible.some(i => once[i] || fresh[i] || p.pane_meta?.[i]?.has_pending_context)) && (
-                  <div className="taskContext">
-                    {(group ? visible : [activeSlot]).filter(i => p.pane_meta?.[i]?.has_pending_context).map(i => (
-                      <div className="once" key={"ctx" + i}>
-                        <span>{!single && "ABCD"[i] + " · "}{p.pane_meta[i].context_label || "已附带引用上下文（下条发送生效）"}</span>
-                        <button onClick={() => run("clear_pending_context", { slot: i })}>清除</button>
-                      </div>
-                    ))}
-                    {p.shared_path && <button className="sharedCtx" onClick={() => M({ type: "documents", title: t("projectFiles"), tab: "shared" })}><FolderOpen />{t("sharedDir")}：{sharedName}</button>}
-                    {p.brief && <button onClick={() => read("brief.md")}><FileText />{p.transfer ? "交接单" : "任务说明"}</button>}
-                    {!!attachments.length && <button onClick={() => M({ type: "documents", title: t("projectFiles"), tab: "local" })}><Paperclip />{attachments.length === 1 ? attachments[0].split("/").at(-1) : attachments.length + " 份文件"}</button>}
-                    {!group && once[activeSlot] == null && activeSkills.map((name, i) => <button key={i} onClick={() => skill(activeSlot)}><Puzzle />{name}</button>)}
-                    {(group ? visible : [activeSlot]).filter(i => once[i] != null).map(i => <div className="once" key={"o" + i}><span>{!single && "ABCD"[i] + " · "}{t("useOnceThisMsg")}：{once[i]?.map(k => lookupSkill(lib.items, k)).join("、") || "—"}</span><button onClick={() => U(v => ({ ...v, [i]: undefined }))}>{t("clearDefault")}</button></div>)}
-                    {(group ? visible : [activeSlot]).filter(i => fresh[i]).map(i => <div className="once freshTag" key={"f" + i}><span>{!single && "ABCD"[i] + " · "}{t("freshContextOpt")}</span><button onClick={() => setFresh(v => ({ ...v, [i]: false }))}>{t("cancel")}</button></div>)}
-                  </div>
-                )}
+                {(() => {
+                  const showBriefChip = !!p.brief && !(isResearch && showInspector);
+                  const showAttachChip = !!attachments.length && !(isResearch && showInspector);
+                  const hasCtx =
+                    showAttachChip ||
+                    showBriefChip ||
+                    !!p.shared_path ||
+                    (!group &&
+                      (once[target] != null ||
+                        !!fresh[target] ||
+                        !!features.length ||
+                        !!p.pane_meta?.[activeSlot]?.has_pending_context)) ||
+                    (group &&
+                      visible.some(
+                        (i) =>
+                          once[i] || fresh[i] || p.pane_meta?.[i]?.has_pending_context,
+                      ));
+                  if (!hasCtx) return null;
+                  return (
+                    <div className="taskContext">
+                      {(group ? visible : [activeSlot])
+                        .filter((i) => p.pane_meta?.[i]?.has_pending_context)
+                        .map((i) => (
+                          <div className="once" key={"ctx" + i}>
+                            <span>
+                              {!single && "ABCD"[i] + " · "}
+                              {p.pane_meta[i].context_label ||
+                                "已附带引用上下文（下条发送生效）"}
+                            </span>
+                            <button
+                              onClick={() =>
+                                run("clear_pending_context", { slot: i })
+                              }
+                            >
+                              清除
+                            </button>
+                          </div>
+                        ))}
+                      {p.shared_path && (
+                        <button
+                          className="sharedCtx"
+                          onClick={() =>
+                            M({
+                              type: "documents",
+                              title: t("projectFiles"),
+                              tab: "shared",
+                            })
+                          }
+                        >
+                          <FolderOpen />
+                          {t("sharedDir")}：{sharedName}
+                        </button>
+                      )}
+                      {showBriefChip && (
+                        <button onClick={() => read("brief.md")}>
+                          <FileText />
+                          {p.transfer ? "交接单" : "任务说明"}
+                        </button>
+                      )}
+                      {showAttachChip && (
+                        <button
+                          onClick={() =>
+                            M({
+                              type: "documents",
+                              title: t("projectFiles"),
+                              tab: "local",
+                            })
+                          }
+                        >
+                          <Paperclip />
+                          {attachments.length === 1
+                            ? attachments[0].split("/").at(-1)
+                            : attachments.length + " 份文件"}
+                        </button>
+                      )}
+                      {!group &&
+                        once[activeSlot] == null &&
+                        activeSkills.map((name, i) => (
+                          <button key={i} onClick={() => skill(activeSlot)}>
+                            <Puzzle />
+                            {name}
+                          </button>
+                        ))}
+                      {(group ? visible : [activeSlot])
+                        .filter((i) => once[i] != null)
+                        .map((i) => (
+                          <div className="once" key={"o" + i}>
+                            <span>
+                              {!single && "ABCD"[i] + " · "}
+                              {t("useOnceThisMsg")}：
+                              {once[i]
+                                ?.map((k) => lookupSkill(lib.items, k))
+                                .join("、") || "—"}
+                            </span>
+                            <button
+                              onClick={() =>
+                                U((v) => ({ ...v, [i]: undefined }))
+                              }
+                            >
+                              {t("clearDefault")}
+                            </button>
+                          </div>
+                        ))}
+                      {(group ? visible : [activeSlot])
+                        .filter((i) => fresh[i])
+                        .map((i) => (
+                          <div className="once freshTag" key={"f" + i}>
+                            <span>
+                              {!single && "ABCD"[i] + " · "}
+                              {t("freshContextOpt")}
+                            </span>
+                            <button
+                              onClick={() =>
+                                setFresh((v) => ({ ...v, [i]: false }))
+                              }
+                            >
+                              {t("cancel")}
+                            </button>
+                          </div>
+                        ))}
+                    </div>
+                  );
+                })()}
                 <textarea
                   ref={input}
                   maxLength={25000}
@@ -2379,18 +2651,6 @@ export function Workspace({
                     <button className="addMaterial" title={t("bindDirFull")} disabled={active} onClick={openSharedPath}><Link2 /><span>{p.shared_path ? t("sharedDir") : t("bindDir")}</span></button>
                     <button className={"harnessBtn " + (p.harness ? "active" : "")} title={t("harnessMode")} disabled={active} onClick={toggleHarness}><ShieldCheck /><span>Harness</span></button>
                     {!group && <button className={"chooseSkill " + (features.length ? "active" : "")} disabled={locked || p.demo} onClick={() => skill(activeSlot)}><Puzzle /><span>{features.length ? t("skillCount", { n: features.length }) : t("chooseSkill")}</span><ChevronDown /></button>}
-                    {isResearch && !active && !gate && !complete && (
-                      <button
-                        type="button"
-                        className="pipeQuickBtn"
-                        disabled={loading || !online}
-                        title="按研究任务书推进当前自动化阶段"
-                        onClick={startResearchPipeline}
-                      >
-                        <Play />
-                        <span>{p.status === "idle" && p.idx === 0 ? "运行流程" : "继续阶段"}</span>
-                      </button>
-                    )}
                   </div>
                   <div className="composerSendGroup">
                     {!group &&
@@ -2451,15 +2711,30 @@ export function Workspace({
                   </div>
                 </footer>
               </div>
-              {!single && (
-                <div className="sendNote">
-                  {group
-                    ? t("sendToAllNote", { n: size })
-                    : (lang === "zh-CN" || lang === "zh-TW")
-                      ? `当前仅发给 ${slotName(p, activeSlot)}` +
-                        (p.shared_context !== false ? "（已实时共享其他窗格对话上下文）" : "（独立盲评模式）")
-                      : `Sending to ${slotName(p, activeSlot)}` +
-                        (p.shared_context !== false ? " · live shared context across panes" : " · isolated mode")}
+              {!single && !dismissed.sendNote && (
+                <div className="sendNote dismissibleNote">
+                  <span>
+                    {group
+                      ? t("sendToAllNote", { n: size })
+                      : lang === "zh-CN" || lang === "zh-TW"
+                        ? `当前仅发给 ${slotName(p, activeSlot)}` +
+                          (p.shared_context !== false
+                            ? "（已实时共享其他窗格对话上下文）"
+                            : "（独立盲评模式）")
+                        : `Sending to ${slotName(p, activeSlot)}` +
+                          (p.shared_context !== false
+                            ? " · live shared context across panes"
+                            : " · isolated mode")}
+                  </span>
+                  <button
+                    type="button"
+                    className="noteCloseBtn"
+                    title="不再提示"
+                    aria-label="关闭对比提示"
+                    onClick={() => dismiss("sendNote")}
+                  >
+                    <X />
+                  </button>
                 </div>
               )}
             </div>
