@@ -254,6 +254,58 @@ class Engine:
             return True
         return False
 
+    def collect_shared_pane_context(
+        self, p, target_slot: int, sibling_slots: list[int], cutoff: float, max_chars: int = 10000
+    ) -> tuple[str, float]:
+        """Collect unseen chronological turns from sibling panes in multi-pane shared mode."""
+        if not sibling_slots or not p.get("shared_context", True):
+            return "", 0.0
+        pm = p.setdefault("pane_meta", default_pane_meta())[target_slot]
+        since = float(pm.get("synced_at") or 0.0)
+        provider_names = {
+            "codex": "Codex",
+            "antigravity": "Antigravity",
+            "claude": "Claude Code",
+        }
+        items = []
+        for s_idx in sibling_slots:
+            if s_idx == target_slot or s_idx not in range(4):
+                continue
+            prov = provider_names.get(
+                p["panes"][s_idx].get("provider", ""), p["panes"][s_idx].get("provider", "")
+            )
+            label = f"窗格 {'ABCD'[s_idx]} · {prov}"
+            for msg in p["logs"][s_idx]:
+                at = float(msg.get("at") or 0.0)
+                if (
+                    msg.get("kind") in ("user", "assistant")
+                    and msg.get("text")
+                    and at > since
+                    and at < cutoff
+                ):
+                    items.append((at, s_idx, label, msg["kind"], clean(msg["text"])))
+        if not items:
+            return "", 0.0
+        items.sort(key=lambda x: (x[0], x[1]))
+        max_at = items[-1][0]
+        chunks = []
+        budget = max_chars
+        for _, _, label, kind, body in reversed(items):
+            role = "用户" if kind == "user" else "助手回复"
+            piece = f"[{label} · {role}]\n{body}"
+            if len(piece) > budget:
+                if chunks:
+                    break
+                piece = piece[: max(200, budget - 1)] + "…"
+            chunks.append(piece)
+            budget -= len(piece) + 2
+            if budget <= 120:
+                break
+        if not chunks:
+            return "", 0.0
+        header = "【多栏实时共享上下文（其他窗格最新对话进展，无需重复提问，请直接衔接）】\n"
+        return header + "\n\n".join(reversed(chunks)), max_at
+
     def extract_pane_context(self, p, slot, max_chars=12000) -> str:
         logs = [
             x
@@ -406,6 +458,8 @@ class Engine:
         harness="",
         effort=None,
         multi_active=False,
+        shared_ctx="",
+        shared_max_at=0.0,
     ):
         general = p["kind"] == "general"
         pane = p["panes"][i]
@@ -448,6 +502,8 @@ class Engine:
         effective_shared = active_wt["path"] if active_wt else shared_dir
         pm = p.setdefault("pane_meta", default_pane_meta())[i]
         pending_ctx = pm.get("pending_context", "").strip() if (general and solo) else ""
+        merged_ctx_parts = [x for x in (pending_ctx, shared_ctx.strip() if general else "") if x]
+        merged_ctx = "\n\n".join(merged_ctx_parts)
         tree = s.tree(p, uid())
         folder = tree / s.base(p).name
         try:
@@ -548,8 +604,8 @@ class Engine:
                     if not (k == "brief.md" and not v.strip())
                 }
                 ctx_block = (
-                    "\n" + pending_ctx + "\n\n（以上为补充参考上下文，请结合当前会话原有上下文继续处理。）\n"
-                    if pending_ctx
+                    "\n" + merged_ctx + "\n\n（以上为补充参考上下文，请结合当前会话原有上下文继续处理。）\n"
+                    if merged_ctx
                     else ""
                 )
                 if (
@@ -668,6 +724,8 @@ class Engine:
                 if general and pending_ctx:
                     pm["pending_context"] = ""
                     pm["context_label"] = ""
+                if general and shared_max_at > float(pm.get("synced_at") or 0.0):
+                    pm["synced_at"] = shared_max_at
             if (
                 not general
                 and not solo
@@ -848,6 +906,8 @@ class Engine:
         keep_context=None,
         readonly_override=None,
         multi_active=False,
+        visible_slots=None,
+        source_at=0.0,
     ):
         if i not in range(4):
             raise ValueError("无效窗格")
@@ -855,6 +915,12 @@ class Engine:
         # Backward compat: if caller passed fresh_context explicitly use it;
         # when fresh_context is None and once is passed (legacy callers/tests), preserve legacy fresh-context ONLY if not explicitly False.
         use_fresh = (once is not None) if fresh_context is None else bool(fresh_context)
+        turn_cutoff = time.time()
+        siblings = (
+            [s for s in visible_slots if s in range(4) and s != i]
+            if isinstance(visible_slots, (list, tuple))
+            else []
+        )
         # Always record the latest turn (including forwards) so Retry never re-sends an older unrelated task
         lt = p.setdefault("last_turns", [None, None, None, None])
         lt[i] = {
@@ -865,19 +931,29 @@ class Engine:
             "harness": harness,
             "keep_context": keep_context,
             "readonly_override": readonly_override,
-            "at": time.time(),
+            "visible_slots": list(visible_slots) if isinstance(visible_slots, (list, tuple)) else None,
+            "at": turn_cutoff,
         }
 
         async def ask():
+            general = p["kind"] == "general"
+            shared_ctx, shared_max_at = (
+                self.collect_shared_pane_context(p, i, siblings, cutoff=turn_cutoff)
+                if (general and source is None and not use_fresh and siblings)
+                else ("", 0.0)
+            )
+            if general and source is not None and keep_context and source_at > 0:
+                shared_max_at = max(shared_max_at, float(source_at))
             self.emit(p, i, "user", text)
             prompt = text
+            if shared_ctx:
+                self.emit(p, i, "tool", "已自动同步其他窗格的最新对话上下文")
             if once is not None and use_fresh:
                 self.emit(p, i, "tool", "本条使用临时技能 · 不带历史上下文（保留原会话）")
             elif once is not None:
                 self.emit(p, i, "tool", "本条使用临时技能 · 延续当前对话上下文")
             elif use_fresh:
                 self.emit(p, i, "tool", "独立新语境 · 本条不带历史上下文（保留原会话）")
-            general = p["kind"] == "general"
             perm = p.get("permission", "confirm") if general else "confirm"
             active_harness = (
                 (p.get("harness", "") if harness is None else harness)
@@ -931,6 +1007,8 @@ class Engine:
                     skill_ids=once,
                     harness=active_harness,
                     multi_active=multi_active,
+                    shared_ctx=shared_ctx,
+                    shared_max_at=shared_max_at,
                 )
                 if source is not None and not forward_keep:
                     if general:
@@ -1099,6 +1177,7 @@ class Engine:
             fresh_context=bool(lt.get("fresh_context")),
             keep_context=lt.get("keep_context"),
             readonly_override=lt.get("readonly_override"),
+            visible_slots=lt.get("visible_slots"),
         )
 
     def handoff(self, p, s, role, targets):

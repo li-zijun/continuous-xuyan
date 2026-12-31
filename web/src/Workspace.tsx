@@ -180,25 +180,36 @@ export function Starter({ i, p, fill, skills, lib, single, run }: any) {
               : "Describe your task below or attach a Skill before sending.")}
       </p>
       {donorSlot !== undefined && run && (
-        <button
-          type="button"
-          className="syncCtxBtn"
-          disabled={!!p.active?.length}
-          onClick={() =>
-            run(
-              "sync_pane_context",
-              { from_slot: donorSlot, to_slot: i },
-              isZh
-                ? `已同步窗格 ${"ABCD"[donorSlot]} 上下文，发送下一条即生效`
-                : `Synced Pane ${"ABCD"[donorSlot]} context — applies on your next message`,
-            )
-          }
-        >
-          <Share2 />
-          {isZh
-            ? `同步窗格 ${"ABCD"[donorSlot]} 的对话上下文到此窗格`
-            : `Sync Pane ${"ABCD"[donorSlot]} context into this pane`}
-        </button>
+        p.shared_context !== false ? (
+          <div className="liveSyncChip" role="status">
+            <span className="dot green" />
+            <span>
+              {isZh
+                ? `已与窗格 ${"ABCD"[donorSlot]} 实时共享上下文 · 在底部选此助手直接发消息即可衔接`
+                : `Live shared context with Pane ${"ABCD"[donorSlot]} — pick this assistant below to continue`}
+            </span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="syncCtxBtn"
+            disabled={!!p.active?.length}
+            onClick={() =>
+              run(
+                "sync_pane_context",
+                { from_slot: donorSlot, to_slot: i },
+                isZh
+                  ? `已同步窗格 ${"ABCD"[donorSlot]} 上下文，发送下一条即生效`
+                  : `Synced Pane ${"ABCD"[donorSlot]} context — applies on your next message`,
+              )
+            }
+          >
+            <Share2 />
+            {isZh
+              ? `同步窗格 ${"ABCD"[donorSlot]} 的对话上下文到此窗格`
+              : `Sync Pane ${"ABCD"[donorSlot]} context into this pane`}
+          </button>
+        )
       )}
       <div className="quick">
         {examples.map(([Icon, title, body]: any) => (
@@ -1116,8 +1127,41 @@ export function Workspace({
     }
   };
   const reveal = (i) => {
-    if (size === 2 && i > 1) layout(4);
+    if (size === 1) {
+      S(i > 1 ? 4 : 2);
+      localStorage["yx.size." + p.id] = String(i > 1 ? 4 : 2);
+    } else if (size === 2 && i > 1) {
+      S(4);
+      localStorage["yx.size." + p.id] = "4";
+    }
     T(i);
+  };
+  const quickHandoff = async (fromSlot: number, messageId: string) => {
+    if (active) return;
+    const nextSize = size === 1 ? 2 : size;
+    const toSlot = nextSize === 4 ? (fromSlot + 1) % 4 : fromSlot ^ 1;
+    const isZh = lang === "zh-CN" || lang === "zh-TW";
+    const defaultPrompt = isZh
+      ? "请基于以上内容直接继续分析、补充或优化。"
+      : "Continue directly from this response: review, refine, or build on it.";
+    if (
+      await run(
+        "review",
+        {
+          slot: fromSlot,
+          target: toSlot,
+          message: messageId,
+          text: defaultPrompt,
+          keep_context: true,
+          readonly: false,
+        },
+        isZh
+          ? `已一键交给 ${slotName(p, toSlot)} 继续处理`
+          : `Sent straight to ${slotName(p, toSlot)}`,
+      )
+    ) {
+      reveal(toSlot);
+    }
   };
   const send = async () => {
     if (!text.trim() || blocked) return;
@@ -1129,7 +1173,15 @@ export function Workspace({
     const freshMap = Object.fromEntries(
       slots.map((i) => [i, !!fresh[i]]),
     );
-    if (await run("chat", { slots, overrides, fresh: freshMap, text: original })) {
+    if (
+      await run("chat", {
+        slots,
+        visible_slots: size > 1 ? visible : [],
+        overrides,
+        fresh: freshMap,
+        text: original,
+      })
+    ) {
       U((v) => {
         const next = { ...v };
         for (const i of slots) delete next[i];
@@ -2029,9 +2081,98 @@ export function Workspace({
           </div>
         ) : (
           <>
-            <div className={"panes n" + size}>{visible.map(i => <Pane key={p.id + i} {...{ i, p, run, open: M, focus: target, setFocus: T, configure, skill, fill: suggestion, reveal, lib, single, notify, codexCatalog: codexCatalog.data, agyCatalog: agyCatalog.data, onForward: forwardToOther, onScheduleRetry: scheduleRetryAtReset, scheduledRetry, retryCountdownLabel, onCancelRetry: () => setScheduledRetry(null) }} />)}</div>
+            <div className={"panes n" + size}>{visible.map(i => <Pane key={p.id + i} {...{ i, p, size, run, open: M, focus: target, setFocus: T, configure, skill, fill: suggestion, reveal, quickHandoff, lib, single, notify, codexCatalog: codexCatalog.data, agyCatalog: agyCatalog.data, onForward: forwardToOther, onScheduleRetry: scheduleRetryAtReset, scheduledRetry, retryCountdownLabel, onCancelRetry: () => setScheduledRetry(null) }} />)}</div>
             <div className="composeWrap">
               <div className="composer">
+                {!single && (
+                  <div className="composerTargetStrip" role="group" aria-label={lang === "zh-CN" || lang === "zh-TW" ? "选择发送模型或助手" : "Choose assistant to send to"}>
+                    <div className="targetPills">
+                      <span className="targetStripLabel">
+                        {lang === "zh-CN" || lang === "zh-TW" ? "发送给" : "Send to"}
+                      </span>
+                      <button
+                        type="button"
+                        className={"targetPill all" + (group ? " active" : "")}
+                        aria-pressed={group}
+                        onClick={() => {
+                          T(-1);
+                          input.current?.focus();
+                        }}
+                      >
+                        <Columns2 />
+                        <span>
+                          {lang === "zh-CN" || lang === "zh-TW"
+                            ? `全部 (${size})`
+                            : `All (${size})`}
+                        </span>
+                      </button>
+                      {visible.map((idx) => {
+                        const paneCfg = p.panes[idx];
+                        const isPicked = !group && activeSlot === idx;
+                        const isBusy = p.active.includes(idx);
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            className={"targetPill" + (isPicked ? " active" : "")}
+                            aria-pressed={isPicked}
+                            title={`${slotName(p, idx)} · ${paneCfg.model || t("defaultModel")}`}
+                            onClick={() => {
+                              T(idx);
+                              input.current?.focus();
+                            }}
+                          >
+                            <Brand provider={paneCfg.provider} />
+                            <span className="pillSlot">{"ABCD"[idx]}</span>
+                            <span className="pillName">
+                              {paneCfg.model || who(paneCfg.provider)}
+                            </span>
+                            {isBusy && <i className="dot blue" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <button
+                      type="button"
+                      className={"sharedCtxToggle" + (p.shared_context !== false ? " on" : "")}
+                      aria-pressed={p.shared_context !== false}
+                      disabled={active}
+                      title={
+                        lang === "zh-CN" || lang === "zh-TW"
+                          ? p.shared_context !== false
+                            ? "多栏实时共享上下文已开启：任一窗格发消息都会自动同步其他窗格最新进展。点击可切换为独立盲评。"
+                            : "当前为独立盲评模式：各窗格互不可见。点击可开启多栏实时共享。"
+                          : p.shared_context !== false
+                            ? "Live shared context ON: panes automatically see each other's latest turns. Click for blind isolation."
+                            : "Blind isolation mode: panes cannot see each other. Click to enable live shared context."
+                      }
+                      onClick={() =>
+                        run(
+                          "set_shared_context",
+                          { shared_context: p.shared_context === false },
+                          lang === "zh-CN" || lang === "zh-TW"
+                            ? p.shared_context === false
+                              ? "已开启多栏实时共享上下文"
+                              : "已切换为独立盲评隔离模式"
+                            : p.shared_context === false
+                              ? "Multi-pane live shared context enabled"
+                              : "Switched to blind isolated comparison",
+                        )
+                      }
+                    >
+                      <i className={"dot " + (p.shared_context !== false ? "green" : "gray")} />
+                      <span>
+                        {lang === "zh-CN" || lang === "zh-TW"
+                          ? p.shared_context !== false
+                            ? "多栏实时共享"
+                            : "独立盲评"
+                          : p.shared_context !== false
+                            ? "Live Shared Context"
+                            : "Blind Isolation"}
+                      </span>
+                    </button>
+                  </div>
+                )}
                 {(!!attachments.length || !!p.brief || !!p.shared_path || !group && (once[target] != null || !!fresh[target] || !!features.length || !!p.pane_meta?.[activeSlot]?.has_pending_context) || group && visible.some(i => once[i] || fresh[i] || p.pane_meta?.[i]?.has_pending_context)) && (
                   <div className="taskContext">
                     {(group ? visible : [activeSlot]).filter(i => p.pane_meta?.[i]?.has_pending_context).map(i => (
@@ -2117,39 +2258,29 @@ export function Workspace({
                           ]}
                         />
                       ))}
-                    {single ? (
+                    {single && (
                       <button className="pickAssistant" title="更换助手、模型、推理等级或角色" disabled={locked} onClick={() => configure(activeSlot)}>
                         <Brand provider={selected.provider} />
                         <span>{selected.model || who(selected.provider)}</span>
                         {selected.provider === "codex" && codexQuota?.blocked && <i className="dot red" title={codexQuota.headline} />}
                         <ChevronDown />
                       </button>
-                    ) : (
-                      <AppleSelect
-                        ariaLabel="发送目标"
-                        menuAlign="right"
-                        menuMinWidth={240}
-                        className="targetSelect pill"
-                        value={String(target)}
-                        onChange={(v) => T(Number(v))}
-                        options={[
-                          {
-                            value: "-1",
-                            label: size === 2 ? t("sendAllDual") : t("sendAllQuad"),
-                          },
-                          ...visible.map((i) => ({
-                            value: String(i),
-                            label: slotName(p, i),
-                            desc: p.panes[i].model || t("defaultModel"),
-                          })),
-                        ]}
-                      />
                     )}
                     <button className="send" aria-label={t("send")} title={t("send") + " (Enter)"} disabled={blocked || !text.trim()} onClick={send}><ArrowUp /></button>
                   </div>
                 </footer>
               </div>
-              {!single && <div className="sendNote">{group ? t("sendToAllNote", { n: size }) : t("sendToOneNote", { name: slotName(p, activeSlot) })}</div>}
+              {!single && (
+                <div className="sendNote">
+                  {group
+                    ? t("sendToAllNote", { n: size })
+                    : (lang === "zh-CN" || lang === "zh-TW")
+                      ? `当前仅发给 ${slotName(p, activeSlot)}` +
+                        (p.shared_context !== false ? "（已实时共享其他窗格对话上下文）" : "（独立盲评模式）")
+                      : `Sending to ${slotName(p, activeSlot)}` +
+                        (p.shared_context !== false ? " · live shared context across panes" : " · isolated mode")}
+                </div>
+              )}
             </div>
           </>
         )}

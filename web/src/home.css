@@ -2874,3 +2874,127 @@ button.flowNode.amber.active:hover:not(:disabled) {
     grid-template-columns: 1fr;
   }
 }
+
+/* Multi-pane direct agent picker + live shared context strip in bottom composer */
+.composerTargetStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-bottom: 0.5px solid var(--line);
+  background: color-mix(in srgb, var(--side-solid) 65%, transparent);
+}
+.targetPills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.targetStripLabel {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-right: 2px;
+  white-space: nowrap;
+}
+.targetPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--sub);
+  background: var(--panel);
+  border: 0.5px solid var(--line);
+  transition:
+    background 0.15s var(--ease-apple),
+    border-color 0.15s var(--ease-apple),
+    color 0.15s var(--ease-apple),
+    box-shadow 0.15s var(--ease-apple);
+}
+.targetPill svg,
+.targetPill img {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+.targetPill .pillSlot {
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.72;
+}
+.targetPill .pillName {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.targetPill:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  color: var(--ink);
+}
+.targetPill.active,
+.targetPill.active:hover:not(:disabled) {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--line));
+  color: var(--accent);
+  font-weight: 620;
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.sharedCtxToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 27px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 560;
+  color: var(--muted);
+  background: var(--panel);
+  border: 0.5px solid var(--line);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s var(--ease-apple), border-color 0.15s var(--ease-apple), color 0.15s var(--ease-apple);
+}
+.sharedCtxToggle.on {
+  background: var(--ok-tint);
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--line));
+  color: var(--ok);
+}
+.sharedCtxToggle .dot.gray {
+  background: var(--muted);
+  opacity: 0.55;
+}
+.liveSyncChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 4px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 540;
+  background: var(--ok-tint);
+  border: 0.5px solid color-mix(in srgb, var(--ok) 38%, var(--line));
+  color: var(--ok);
+  max-width: 100%;
+}
+button.handoff.primary {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+  color: var(--accent);
+  font-weight: 600;
+}
+button.handoff.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+button.handoff.subtle {
+  opacity: 0.85;
+}

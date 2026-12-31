@@ -160,6 +160,7 @@ def create_app(home=DATA, port=8765):
             root=str(st.base(p)),
             files=files(st.base(p)),
             shared_path=shared_dir,
+            shared_context=bool(p.get("shared_context", True)),
             shared_exists=shared_exists,
             shared_is_git=shared_is_git,
             shared_files=shared_files(shared_dir, limit=300) if shared_exists else [],
@@ -243,6 +244,14 @@ def create_app(home=DATA, port=8765):
                 engine.emit(target_p, slot, "tool", label)
                 engine.save(target_p, "history_injected", {"slot": slot})
                 return {**state(target_p), "focus_slot": slot}
+            if action == "set_shared_context":
+                if not general:
+                    raise ValueError("仅支持通用任务")
+                p["shared_context"] = bool(b.get("shared_context", True))
+                engine.save(
+                    p, "shared_context_updated", {"shared_context": p["shared_context"]}
+                )
+                return state(p)
             if action == "sync_pane_context":
                 if not general or act:
                     raise ValueError("只能在空闲的对话中同步窗格上下文")
@@ -612,6 +621,12 @@ def create_app(home=DATA, port=8765):
                     fresh_map = {str(i): fresh_map for i in slots}
                 elif not isinstance(fresh_map, dict):
                     fresh_map = {}
+                raw_visible = b.get("visible_slots")
+                visible_slots = (
+                    sorted(set(int(x) for x in raw_visible if int(x) in range(4)))
+                    if isinstance(raw_visible, list)
+                    else None
+                )
                 for i in slots:
                     has_fresh_key = str(i) in fresh_map
                     engine.chat(
@@ -624,6 +639,7 @@ def create_app(home=DATA, port=8765):
                         if has_fresh_key
                         else (False if general else None),
                         multi_active=len(slots) > 1,
+                        visible_slots=visible_slots,
                     )
             elif action == "review":
                 i = int(b["slot"])
@@ -648,6 +664,7 @@ def create_app(home=DATA, port=8765):
                     entry["text"],
                     keep_context=bool(keep_ctx),
                     readonly_override=b.get("readonly"),
+                    source_at=float(entry.get("at") or 0.0),
                 )
             elif action == "new_session":
                 i = int(b["slot"])

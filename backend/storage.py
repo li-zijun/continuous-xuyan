@@ -309,6 +309,7 @@ def default_pane_meta():
             native_mode="",
             pending_context="",
             context_label="",
+            synced_at=0.0,
         )
         for _ in range(4)
     ]
@@ -346,6 +347,7 @@ class Store:
             project["settings"].setdefault("codex_effort", "")
             project["settings"].setdefault("antigravity_effort", "")
             project.setdefault("shared_path", "")
+            project.setdefault("shared_context", True)
             project.setdefault("harness", "")
             project.setdefault("permission", "confirm")
             if "worktree_mode" not in project:
@@ -366,6 +368,7 @@ class Store:
                         "native_mode": str(item.get("native_mode") or ""),
                         "pending_context": str(item.get("pending_context") or ""),
                         "context_label": str(item.get("context_label") or ""),
+                        "synced_at": float(item.get("synced_at") or 0.0),
                     }
             project.setdefault("error_detail", None)
             project.setdefault("last_turns", [None, None, None, None])
@@ -487,6 +490,7 @@ class Store:
             merged=False,
             epoch=0,
             shared_path=bound_dir,
+            shared_context=True,
             harness="",
             permission="confirm",
             worktree_mode=normalize_worktree_mode(worktree_mode),

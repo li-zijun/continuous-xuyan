@@ -264,6 +264,7 @@ function Pane(props: any) {
   const {
     i,
     p,
+    size = 2,
     run,
     open,
     focus,
@@ -271,6 +272,7 @@ function Pane(props: any) {
     configure,
     fill,
     reveal,
+    quickHandoff,
     lib,
     single,
     notify,
@@ -676,25 +678,54 @@ function Pane(props: any) {
                 <small>{time(l.at)}</small>
               </div>
               <Formatted text={l.text} />
-              {general && l.kind === "assistant" && (
+              {general && l.kind === "assistant" && (() => {
+                const isZh = lang === "zh-CN" || lang === "zh-TW";
+                const nextSlot = size === 4 ? (i + 1) % 4 : i ^ 1;
+                const nextLabel = `${"ABCD"[nextSlot]} · ${who(p.panes[nextSlot]?.provider || "antigravity")}`;
+                return (
                 <div className="inline">
                   <button
-                    className="handoff"
+                    className="handoff primary"
                     disabled={!!p.active.length}
+                    title={
+                      isZh
+                        ? `一键直接发送给 ${nextLabel} 延续处理，无需填写弹窗`
+                        : `Send straight to ${nextLabel} in 1 click`
+                    }
+                    onClick={() =>
+                      quickHandoff
+                        ? quickHandoff(i, l.id)
+                        : open({
+                            type: "handoff",
+                            title: "转交给另一助手",
+                            message: l.id,
+                            slot: i,
+                            target: nextSlot,
+                            text: "",
+                            reveal,
+                          })
+                    }
+                  >
+                    <Forward />
+                    {isZh ? `一键交给 ${nextLabel}` : `1-Click → ${nextLabel}`}
+                  </button>
+                  <button
+                    className="handoff subtle"
+                    disabled={!!p.active.length}
+                    title={isZh ? "自定义目标窗格、附加要求或独立只读审查" : "Custom target, instructions, or read-only audit"}
                     onClick={() =>
                       open({
                         type: "handoff",
-                        title: "转交给另一助手",
+                        title: isZh ? "指定要求转交" : "Custom Handoff",
                         message: l.id,
                         slot: i,
-                        target: i ^ 1,
+                        target: nextSlot,
                         text: "",
                         reveal,
                       })
                     }
                   >
-                    <Forward />
-                    转交另一助手
+                    {isZh ? "带指令转交" : "Custom"}
                   </button>
                   <button
                     className="handoff"
@@ -711,17 +742,18 @@ function Pane(props: any) {
                     }
                   >
                     <Save />
-                    存为文件
+                    {isZh ? "存为文件" : "Save"}
                   </button>
                   <button
                     className="handoff"
                     onClick={() => copyReply(l.text)}
                   >
                     <Copy />
-                    复制
+                    {isZh ? "复制" : "Copy"}
                   </button>
                 </div>
-              )}
+                );
+              })()}
               {!general && l.kind === "assistant" && (
                 <button
                   className="handoff"

@@ -1268,6 +1268,124 @@ class HistoryAndSharingTests(unittest.IsolatedAsyncioTestCase):
         self.assertGreaterEqual(len(m["items"]), 3)
         self.assertEqual([e["id"] for e in m["items"][0]["efforts"]], ["low", "medium", "high", "xhigh", "max"])
 
+    async def test_multipane_live_shared_context_delta_and_one_click_handoff(self):
+        connect = sqlite3.connect
+        captured: list[tuple[int, str]] = []
+
+        async def fake_run(agent_self, prompt):
+            captured.append((0 if agent_self.who == "codex" else 1, prompt))
+            reply = f"reply-from-{agent_self.who}-#{len(captured)}"
+            await agent_self.emit("assistant", reply)
+            agent_self.sid = f"sid-{agent_self.who}"
+            return reply
+
+        headers = {"Host": "127.0.0.1:8765", "Origin": URL}
+        with (
+            patch(
+                "backend.storage.sqlite3.connect",
+                lambda *args: connect(*args, check_same_thread=False),
+            ),
+            patch("backend.engine.Agent.run", new=fake_run),
+        ):
+            app = create_app(self.home)
+            with TestClient(app, base_url=URL) as client:
+                self.assertEqual(
+                    client.post(
+                        "/session", headers={**headers, "X-Research-Client": "1"}
+                    ).status_code,
+                    200,
+                )
+                st = client.post(
+                    "/api/create",
+                    headers=headers,
+                    json={"kind": "general", "name": "Live Shared Multi-Pane"},
+                ).json()
+                pid = st["id"]
+                self.assertTrue(st["shared_context"])
+
+                def wait_idle():
+                    for _ in range(80):
+                        cur = client.post("/api/state", headers=headers, json={"pid": pid}).json()
+                        if not cur["active"]:
+                            return cur
+                        time.sleep(0.05)
+                    self.fail("Task did not become idle")
+
+                # 1. Chat in Pane A (Codex) while dual pane is open
+                client.post(
+                    "/api/chat",
+                    headers=headers,
+                    json={"pid": pid, "slots": [0], "visible_slots": [0, 1], "text": "FIRST_PANE_A_FACT"},
+                )
+                cur = wait_idle()
+                self.assertEqual(len(captured), 1)
+                self.assertNotIn("多栏实时共享上下文", captured[0][1])
+
+                # 2. Switch to Pane B (Antigravity) in composer and send — Pane B AUTOMATICALLY gets Pane A's turns!
+                client.post(
+                    "/api/chat",
+                    headers=headers,
+                    json={"pid": pid, "slots": [1], "visible_slots": [0, 1], "text": "FOLLOWUP_ON_B"},
+                )
+                cur = wait_idle()
+                self.assertEqual(len(captured), 2)
+                self.assertIn("多栏实时共享上下文", captured[1][1])
+                self.assertIn("FIRST_PANE_A_FACT", captured[1][1])
+                self.assertIn("reply-from-codex-#1", captured[1][1])
+
+                # 3. Switch back to Pane A — Pane A AUTOMATICALLY gets Pane B's latest turn ONLY (no duplicates!)
+                client.post(
+                    "/api/chat",
+                    headers=headers,
+                    json={"pid": pid, "slots": [0], "visible_slots": [0, 1], "text": "BACK_TO_A"},
+                )
+                cur = wait_idle()
+                self.assertEqual(len(captured), 3)
+                self.assertIn("FOLLOWUP_ON_B", captured[2][1])
+                self.assertIn("reply-from-antigravity-#2", captured[2][1])
+                self.assertNotIn("FIRST_PANE_A_FACT", captured[2][1])
+
+                # 4. Toggle blind isolation mode (shared_context = False) — sibling turns are NOT shared!
+                st_off = client.post(
+                    "/api/set_shared_context",
+                    headers=headers,
+                    json={"pid": pid, "shared_context": False},
+                ).json()
+                self.assertFalse(st_off["shared_context"])
+                client.post(
+                    "/api/chat",
+                    headers=headers,
+                    json={"pid": pid, "slots": [1], "visible_slots": [0, 1], "text": "BLIND_TURN_ON_B"},
+                )
+                cur = wait_idle()
+                self.assertEqual(len(captured), 4)
+                self.assertNotIn("BACK_TO_A", captured[3][1])
+                self.assertNotIn("多栏实时共享上下文", captured[3][1])
+
+                # 5. Re-enable live shared context and verify 1-click instant handoff enters target session cleanly
+                client.post(
+                    "/api/set_shared_context",
+                    headers=headers,
+                    json={"pid": pid, "shared_context": True},
+                )
+                a_assist = [m for m in cur["logs"][0] if m["kind"] == "assistant"][-1]
+                client.post(
+                    "/api/review",
+                    headers=headers,
+                    json={
+                        "pid": pid,
+                        "slot": 0,
+                        "target": 1,
+                        "message": a_assist["id"],
+                        "text": "请基于以上内容直接继续分析、补充或优化。",
+                        "keep_context": True,
+                        "readonly": False,
+                    },
+                )
+                cur = wait_idle()
+                self.assertEqual(len(captured), 5)
+                self.assertIn("reply-from-codex-#3", captured[4][1])
+
 
 if __name__ == "__main__":
     unittest.main()
